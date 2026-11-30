@@ -39,8 +39,10 @@ arkistoon.
 | T105 | `handler_konserni_alustus`: tuplajatko-CR, jos tyypin 13 ajo katkeaa (cr-scripts, matala kiire) |
 | T106 | cf-gbb-tools: tilaan 3 jäänyt CR ei hälytä eikä näy (erillinen istunto) |
 | T107 | netsuite-reporting-työkalusta puuttuu 24 määritellyistä 56 tarkistuksesta (cf-gbb-tools, erillinen istunto, T51:n jatko) |
+| P-1.12 | **Kuukausiajoprojekti 1.12.2026** (pidennys → CR → RI → warning → CSV): [`docs/kuukausiajo-2026-12-projekti.md`](docs/kuukausiajo-2026-12-projekti.md), vaihe 0 tänään |
 | T108 | Extension 2.0 (1437): ajastus päälle tai päätös siirrosta joulukuulle, **eräpäivä 30.11.** |
 | T110 | Kauppakirjat, jotka lähtivät nettohinnalla 5.–11.11.: uusintalähetys vain päätöksellä (146 kpl, ei eräpäivää, päättäjä ei tavoitettavissa) |
+| T114 | B036718 (Erik Halttunen): sopimusrivit ja rekisteri tehty käsin 23.11., taloustiimi tekee IC-ketjun ja FAM-erän; sen jälkeen tarkistukset, **ennen 1.12. kuukausiajoa** |
 | T83 | cf-gbb-tools: "Huoltohyvitys lunastushinnasta" -kenttä pyörärekisterityökaluun (erillinen istunto, ei takarajaa) |
 | T84 | B033466: varkauden lunastus peruttu (pyörä löytyi), seurantapisteet 29.10.–1.11. |
 | B046508 | lunastushinta 0 — onko hinta oikeasti 0 vai puuttuuko se |
@@ -436,6 +438,12 @@ NetSuiteen ja kolmen repon toteutus järjestyksessä lukijat → 1479.
 **B tuotannossa 17.11.2026:** kenttä luotu; vaihe 1 (kirjasto PR #9, 1437 PR #3, 1480 PR #6) ja vaihe 2 (1479 PR #10 + #11,
 merge `9af19de`) ladattu, koot täsmäävät (1479: 45 471 t). Kulutus alkaa 1479:n seuraavasta ajosta.
 - [ ] **Ensimmäisen ajon jälkeen:** `scriptnote` (1479) → `CREDIT_WRITE_FAILED`-rivit; lokirivin `kulutus_*`-kentät; T112 (S10).
+  **Tarkistettu 20.11.2026:** ajot 18.–20.11. lähettivät 18 linkkiä, 0 virhettä, mutta **kaikki OOMI-pyöriä** (hyvitys 0, ADR 0026),
+  joten kulutusta ja kahden rivin tilausta ei ole vielä syntynyt (`eredem_payable_net` täytetty 0 pyörällä). 1480: 196 AUDIT, 0 ERROR.
+  Toista tarkistus, kun ensimmäinen ei-OOMI-pyörä, jonka huoltosumma ≠ 0, saa linkin.
+  **Lähetyspäivät (23.11., 1479:n valintaehdoin + ADD_MONTHS(end, −2)):** **ma 30.11.2026: 97 pyörää** (kaikki positiivinen summa →
+  nostetaan portaan ylärajaan → Staria-hook ajetaan 97 kertaa, T112), 31.12.: 121 (5 neg., 116 pos.), 31.1.2027: 110 (8 neg., 102 pos.).
+  **Uusintatarkistus ti 1.12.2026** (ajo 30.11. klo 08 → loki päivätty 29.11. ~22:02).
 
 ### [ ] T112 — S10-pyörät: tarkista ja korjaa Staria-hookin pidennykset T111 B:n käyttöönoton jälkeen (ei eräpäivää, alkaa B:n latauksesta)
 
@@ -486,6 +494,104 @@ Ennen CR:ien perumista 1479 olisi ohittanut pyörän (`cr_2_10`) ja 1480 pitäny
 ## Pyöräkohtaiset päätökset
 
 Muut 28.09.2026 listatut pyörät on päätetty ja arkistoitu.
+
+### [ ] T114 — B036718 (Erik Halttunen, Keyloop): tilausketjun puuttuvat osat käsin, **ennen 1.12.2026 kuukausiajoa**
+
+**Tausta (23.11.2026):** HubSpotin tiketti 21984263832 / pyörä 25857333039 migroitiin NetSuiteen (rekisteri id 36718) 3.10.2025 suoraan tilaan
+*Delivered*. Normaali tilausketju (Staria: `sta_ue_bike_register_hook.js`, `sta_ss_create_ic_purchase_order_and_inventory_adjustment.js`,
+`sta_mr_vendor_bill_logic.js`) ei ole ajettu: pyörällä ei ole yhtään tapahtumaa (`custbody_sta_bike_id` = 36718), ei sarjanumeroa varastossa,
+ei FAM-erää eikä sopimusrivejä. Laskutus on ollut käynnistämättä kuukausia. Päätökset (käyttäjä, 23.11.): vuokra-aika 28 kk (HubSpotin sopimus),
+vuokra = tiketin *Pyöräedun arvo (sis. ALV)* 100 € brutto, hallintamaksu = tiketin toimisto- ja käsittelykulu 15 € brutto, alku **1.11.2026**,
+työsuhde ei ole päättynyt, vaihtoehto A (käsin, ei ostotilauksia). Lunastuslasku PL270852 (HubSpot, "Erääntynyt", eräpäivä 12.1.2026) on ristiriidassa
+päätetyn kanssa: käyttäjä vahvisti, että työsuhde jatkuu.
+
+**Tehty ja todennettu SuiteQL:llä 23.11.2026 (käyttäjä muokkasi, pääsessio tarkisti):**
+
+| Kohde | Arvo |
+|---|---|
+| Rekisteri `bike_status` | 1 (Active) |
+| `appr_rec_date` | 31.10.2026 (alku = seuraavan kuukauden 1. päivä) |
+| `bike_rent_months` | 28 |
+| `subsc_start_date` / `subsc_end_date` / `subsc_org_end_date` | 01.11.2026 / 28.02.2029 / 28.02.2029 |
+| `curr_subs_rent` / `curr_subs_admin` | 79.6813 / 11.9522 (netto, **ei 1,255 uudelleen**) |
+| `init_subs_rent_fee`, `init_subs_adm_fee` | **tyhjät** (täytettynä ohittaisivat hinnan) |
+| `order_status`, `contract_signing_status` | 3 (Delivered), 6 (GBB signed), **ei muutettu** |
+| Sopimusrivi 116826 (vuokra) | parent 1282 (A001282), item 30, tyyppi 1, määrä 1, `not_openended` T, tila 1, 01.11.2026–28.02.2029, `price_month` 79.68167, `price` 956.18 |
+| Sopimusrivi 116827 (hallintamaksu) | sama, item 31, `price_month` 11.9525, `price` 143.43 |
+| Laskutushistoria | tyhjä (**ei tyhjennetä koskaan**; tyhjä historia = takautuva laskutus marras- ja joulukuulle seuraavassa 701-ajossa, Keyloop `next_invoice` 1.1.2027) |
+
+**Taloustiimin tehtävä (käsin, ei vielä tehty).** Tavoite: tila kuin tilausketju olisi mennyt loppuun kuten muillakin pyörillä (esimerkki B046805).
+Järjestys on sidottu varastoon: GBF:n varastokirjaus ja FAM-erä vaativat paketin sarjanumeron GBF:n varastossa.
+
+1. **IC-ostotilaus (GBF, tytäryhtiö 2):** toimittaja IC001 IC-Gobybike Finland Oy, tuote *IC pyöräpaketti / Bike package*, määrä 1, hinta ja summa
+   **1831,87**, sijainti GBF (2), `custbody_sta_bike_id` = B036718. (Skripti tekee saman, kun `order_status` → 4.)
+2. **Varastokirjaus GBB Finland:** +1 *IC pyöräpaketti*, sarjanumero **B036718**, yksikköhinta **1831,87**, sijainti GBB Finland, muistio
+   `[B036718] bike package adjustment`, `custbody_sta_bike_id`. Alkuperäisiä ostotilausrivejä ei ole, joten poistorivejä ei ole (kirjanpidon päätös,
+   vastatili skriptiparametrista, spesifikaatiossa 4410).
+3. **IC-myyntitilaus (GBB, asiakas IC002 IC-Gobybike Finance Oy)** ostotilauksesta (*Manage Intercompany Sales Orders*): tuote IC-paketti, määrä 1,
+   `custbody_sta_bike_id` 36718, toimitus sijainnista GBB sarjanumerolla B036718. Samalla GBF:n IC-ostotilaukselle tavaranvastaanotto (sijainti GBF, sama sarjanumero).
+   `sta_ue_salesorder_hook.js` tekee toimituksen ja vastaanoton automaattisesti myyntitilauksen luonnista, jos `intercotransaction` on paritettu.
+4. **IC-lasku** (*Invoice Sales Orders*): "Staria Auto IC Bill" tekee GBF:lle IC-ostolaskun (Open, hyväksytty, `custbody_sta_bike_id`, `custbody_sta_gbb_postatus` = 4).
+5. **Ennen kuin `sta_mr_vendor_bill_logic` poimii ostolaskun** (ehdot: luotu alle 30 pv, Open/Paid, pyörän id, postatus 4, pyöräpaketti rivillä):
+   aseta ostolaskulle `custbody_sta_subs_lines_created` = **T** (rivit 116826–7 ovat jo olemassa, muuten MR luo kaksoisrivit ja ylikirjoittaa rekisterin päivät).
+   Jos FAM tehdään käsin: aseta myös `custbody_sta_inv_and_fam_created` = **T**.
+6. **FAM-erä (`customrecord_ncfar_asset`)** — arvot kuten skripti asettaisi (esimerkki: erä 37540, B046805):
+
+   | Kenttä | Arvo |
+   |---|---|
+   | `name`, `altname` | B036718 |
+   | `custrecord_sta_fam_bikeid` | 36718 |
+   | `custrecord_assetsubsidiary` | 2 (GBF) |
+   | `custrecord_assetcost` | 1831.87 |
+   | `custrecord_assetresidualperc` / `custrecord_assetresidualvalue` | 5 / 91.59 |
+   | `custrecord_assetaccmethod` | 3 (Straight Line) |
+   | `custrecord_assetlifetime` | 28 |
+   | `custrecord_assettype` | 28 (*Bikes to be leased 28*, jäännösarvo 0,05) |
+   | `custrecord_assetpurchasedate` | IC-ostolaskun päivä (normaalissa ketjussa) |
+   | `custrecord_assetdeprstartdate` | **01.11.2026** (päätös 23.11.) |
+   | pyörärekisterin `custrecord_sta_asset_id` | FAM-erän id |
+
+   Poistojen loppu laskennallisesti 28.02.2029. Tili- ja muut kentät tulevat FAM-tyypin oletuksista.
+7. **Älä vaihda `order_status`ia 3 → 4 käsin**, jos IC-ostotilaus ja varastokirjaus tehdään käsin: koukku tekisi ne uudelleen (kaksoiskirjaus) ja
+   asettaisi `appr_rec_date`:ksi tämän päivän (alku siirtyisi 1.12.:een). Jos vaihdat tilan 4:ään, jotta skripti tekee kohdat 1–2, palauta
+   `appr_rec_date` heti 31.10.2026:ksi. Normaali lopputila on 4 (B046805), mutta tilan voi jättää 3:een, jos sillä ei ole muuta vaikutusta (tarkista kohdassa jälkitarkistus).
+
+**Jälkitarkistus, kun taloustiimi on kuitannut (ei ajettu):**
+- [ ] Rekisterin ja rivien arvot ennallaan (yllä oleva taulukko); `appr_rec_date` 31.10.2026; `asset_id` täytetty; ei kaksoisrivejä (`docs/laskutusmoottori-701.md` § 6 kysely 1).
+- [ ] IC-ketju: yksi IC-ostotilaus (GBF), yksi IC-myyntitilaus + lasku + paritettu ostolasku, varastokirjaukset GBB ja GBF, sarjanumero B036718 varastosta pois GBF:ssä.
+- [ ] FAM-erä: arvot kuten yllä, poistokirjaus alkaa 11/2026, ei kaksoiserää (`custrecord_sta_fam_bikeid` = 36718).
+- [ ] Laskutus: seuraavan 701-ajon jälkeen Keyloopin SO:ssa B036718:lle marras- ja joulukuun catch-up-rivit + tammikuu; rivin historia `["2027-01-01"]` (catch-up-kuukaudet eivät kirjaudu historiaan, § 4).
+- [ ] Kuukausiraportointi 1.12.2026: kohdat alla (*Raportointi 1.12.*).
+
+**Raportointi 1.12.2026 (esitarkistus 23.11.2026, luettu `mr_monthly_reporting_ri_creation.js` ja SuiteQL; `ri_update`:n Warning-ehtoja ei luettu):**
+
+- [x] **Valintaehdot täyttyvät.** `ri_creation` ottaa pyörät, joiden `bike_status` on 1/2/3 (suodatin on yhä statuksessa, rivi 998): B036718:n status oli tyhjä, joten se oli
+  poissa kaikista raporteista lokakuusta asti. Nyt status 1, `subsc_start_date` 1.11. ≤ 1.12. (ei `active_no_start_date`/`active_future_start`).
+  Rivit löytyvät avaimella pyörä + työnantaja (rekisterin työnantaja 1589 = sopimuksen A001282 asiakas 1589 ✓). Ennuste 1.12.: Active-rivi (1), työnantaja Keyloop,
+  `lease_fee_vat0` ≈ 79,68167 (RI1: ero rekisteriin 0,0004 < 0,01 ✓), ei Warningia (`hasOngoingSubscriptionLine` ✓ item 30, 1.11.2026–28.2.2029).
+- [ ] **Syyskuun RI-rivi 93725 (Active, `lease_fee_vat0` 0, huomio "Pyörän lunastus tai palautus on myöhässä.")** on luotu väärillä tiedoilla 30.8.2026: pyörä oli lunastettavana,
+  mutta lunastus peruttiin, koska vuokrakausi ei ollut koskaan alkanut. **Päätös 23.11.2026 (käyttäjä): rivi saa asettaa tilaan Deleted (6)**, kuten elokuun rivi 2605.
+  Vaikutus 1.12. ajoon: ei mitään (`existingActive`/`existingActiveNew` luetaan vain raportointipäivältä 1.12.). Syyskuun CSV on voinut jo kantaa rivin Keyloopille; poisto ei peruuta lähetettyä.
+- [ ] **Joulukuun rivi luodaan käsin ennen 1.12. ajoa, jotta se raportoidaan uutena (päätös 23.11.2026).** `ri_creation` tekisi muuten tilan 1 (Active), koska uusi-tila (2) syntyy vain, kun
+  `subsc_start_date` = raportointipäivä (rivi 578), ja alku on 1.11. Käsin tehty tilan 2 -rivi estää tuplan (`active_already_exists_other_active_status`, rivit 596–601); CSV vie tilan 2 rivit sekä
+  Active- että New-tiedostoon (`mr_monthly_reporting_csv.js:553`). `ri_creation` ajaa kuun alussa (`getReportingDate`: päivä < 7 → kuluvan kuun 1.; muuten seuraavan kuun 1.), joten rivin pitää
+  olla olemassa ennen 1.12. klo 01:02 (1452). Kentät (samat kuin `createRiRecord`, rivit 539–562): nimi `B036718 - 2026-12`; pyörä 36718; työnantaja 1589 (Keyloop (Finland) Oy);
+  loppukäyttäjä 7950; raportointipäivä 01.12.2026; **tila 2 (Active/New)**; `can_be_updated` T; `lease_start_date` 01.11.2026; `lease_end_date` 28.02.2029; `lease_fee_vat0` 79.6813
+  (stage 1b päivittää vain jos sentit poikkeavat sopimusrivin 79,68167:stä, eikä poikkea); kustannuspaikka `-`; työntekijätunnus tyhjä; lisätieto tyhjä (rekisterin lisätieto on tyhjä);
+  `tax_exemption` = rekisterin `verovapaa` (ks. alla, päätettävä); **huomio (`custrecord_gbb_ri_gbb_notification`, CSV-sarake 14): "Sopimus on käynnistetty takautuvasti 1.11.2026 lähtien."**
+  Marraskuulle ei tehdä RI-riviä: marraskuun vähennys on kommentin varassa. `ri_update` ei kirjoita huomiota yli (stage 1b koskee vain vuokraa, kustannuspaikkaa, tunnusta, lisätietoa ja loppupäivää);
+  `employerFieldCheck` vaatii vähintään kaksi riviä samalle pyörälle ja päivälle, joten yksittäinen rivi ei laukaise sitä.
+- [x] **Todennettu SuiteQL:llä 23.11.2026 (käyttäjän muokkausten jälkeen):** rivi 93725 ja elokuun rivi 2605 ovat Deleted (6); RI 190414 (`B036718 - 2026-12`) tila 2, työnantaja 1589, loppukäyttäjä 7950,
+  alku 01.11.2026, loppu 28.02.2029, vuokra 79.6813, `can_be_updated` T, `tax_exemption` T, huomio "Sopimus on käynnistetty takautuvasti 1.11.2026 lähtien."; rekisteri ja sopimusrivit 116826–7 ennallaan
+  (kuten yllä), `verovapaa` T. Joulukuulle yksi RI-rivi. Jäljellä: IC-ketju ja FAM (talous), sitten ajo 1.12.
+- [x] **`custrecord_gbb_verovapaa` oli F, HubSpotissa `veroetu` = true; käyttäjä asetti T:ksi 23.11.2026.** Alkuperäinen havainto: (TT allekirjoittanut 2.4.2025, ennen 24.4.2025; perustelu "TT aikaisin allekirjoitus ennen 24.4.").
+  Keyloopin muista 8 aktiivisesta pyörästä 8 on T. Kenttä kopioituu RI-riville (`custrecord_gbb_ri_tax_exemption`) ja ratkaisee, mihin palkkakirjauksen sarakkeeseen
+  pyöräedun arvo menee. Käyttäjän päätettävä; ei kirjoiteta tässä (sääntö `docs/verovapaus-saannot.md`, ei automatiikkaa).
+- [ ] **`custrecord_gbb_ri_lease_start_date` (sarake 8 "Vuokrakausi alkanut") tulee 1.11.2026**, kun HubSpotin toimitus on 3.4.2025 ja verovapauden alkuperäinen käyttöönotto
+  2.4.2025. Tämä on päätetty alku (23.11.), mutta vaikuttaa työnantajan näkemään alkupäivään. Tarkista käyttäjän kanssa, ettei Keyloop odota 2025-päivää.
+- [ ] **Kun talous on kuitannut:** aja kuukausiajon tarkistuslista (`queries/kuukausiajo-tarkistuslista.md`) kohdat 4 (Warning), 5–6 (lokit, tuplarivit) ja T99-kysely
+  (`ri.lease_fee_vat0` vs `br.curr_subs_rent`) sekä katso, että B036718:lle syntyi tasan yksi Active-rivi 1.12., työnantaja Keyloop, vuokra 79,68, ei Warningia. Pysäytä ennen CSV:tä, jos
+  Keyloopilla on Warning-rivi (D8: koko työnantajan aineisto pidätetään).
 
 - [ ] **B046508** — lunastushinta 0, ehto täyttyy tyhjänä. Onko hinta oikeasti 0 vai puuttuuko se?
 
