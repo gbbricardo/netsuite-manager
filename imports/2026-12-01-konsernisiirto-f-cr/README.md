@@ -1,6 +1,30 @@
 # 17 F-nimistä tyypin 9 CR:ää: Warning-rivit oikeiksi siirtopareiksi (CSV-import, kuukausiajo 1.12.2026)
 
-Valmisteltu 1.12.2026 (projekti [`docs/kuukausiajo-2026-12-projekti.md`](../../docs/kuukausiajo-2026-12-projekti.md), P0.11a). **Ei vielä ajettu.**
+Valmisteltu 1.12.2026 (projekti [`docs/kuukausiajo-2026-12-projekti.md`](../../docs/kuukausiajo-2026-12-projekti.md), P0.11a). **01 ja 02 ajettu 1.12.2026 käyttäjän korjaamina** (kaikki 34 riviä raportointipäivälle 1.12.2026). **03 ei vielä ajettu.**
+
+## Korjaus 1.12.2026: tiedosto 03 (12 pyörää siirtyy vasta tammikuussa)
+
+Pistotarkastus CR:ää ja sopimusriviä vasten (todennettu NetSuitesta 1.12.2026). Sääntö: siirto raportoidaan siinä kuussa, jonka laskutus siirtyy uudelle työnantajalle.
+
+| Ryhmä | Pyörät | CR-näyttö | Siirtokuukausi | RI 1.12. |
+|---|---|---|---|---|
+| Hoitokoti → Validia, Savon → Bravida | B008792, B020532, B000693, B030339, B031769 | Tyyppi 9:n lisäksi tyyppi 11 *Hyvitys* joulukuu vanhalle (esim. CR 8131 → CRMGBF0004404) ja tyyppi 7 *Jälkiveloitus* joulukuu uudelle (CR 8132 → INVGBF1050896) | **joulukuu** | oikein, ei muutosta |
+| Ecom → Apix, Saarni Experience → Saarni Nepton, Atlas Copco Tools → Kompressorit | 12 muuta | Vain tyyppi 9: `start_date` 1.1.2027, `end_date_of_old_sub` 31.12.2026. Sopimusrivit (pistokoe B004086, B036671): joulukuu laskutettu vanhalle (historiassa 2026-12-01), uusi rivi alkaa 1.1.2027 | **tammikuu** | väärin: siirtopari joulukuussa, vanhan työnantajan joulukuun rivi puuttuu |
+
+**`03-tammikuun-siirrot-pvm-korjaus.csv`**: **UPDATE**, avain **Internal ID**, 24 riviä (12 Active/New uudelle + 12 Ended vanhalle), `SUM(internal_id)` = **4 578 840**.
+Mappaa vain `internal_id` → *Internal ID* ja `custrecord_gbb_ri_reporting_date` → 01.01.2027. **Älä mappaa** `pyora`, `rivi`. Nimet (`_2027-01`), huomiot ja muut kentät säilyvät.
+
+**Joulukuun rivi vanhalle työnantajalle tulee `ri_creation`ista (1452), ei importista** (päätelty koodista `mr_monthly_reporting_ri_creation.js`, ei ajettu):
+rekisterin työnantaja on kaikilla 12:lla yhä vanha ja status Active (todennettu); 1.12.:lle ei 03:n jälkeen jää riviä, joka estäisi (`loadExistingRiInfo` katsoo vain kohdepäivän rivejä);
+aikaisin Ended-rivi on 1.1.2027 > 1.12., joten `isBeforeExistingEndedRow` ohjaa normaaliin Active-polkuun. **03 on siis ajettava ennen 1452:ta.** 1452 ja 1453 eivät olleet ajaneet 1.12. tarkistushetkellä.
+
+```sql
+-- ennen 03: odotus 24 päivällä 2026-12-01  /  jälkeen 03: odotus 24 päivällä 2027-01-01
+SELECT TO_CHAR(custrecord_gbb_ri_reporting_date,'YYYY-MM-DD') d, COUNT(*) FROM customrecord_gbb_monthly_reporting_item WHERE id IN (190115,190116,190117,190118,190119,190120,190121,190122,190123,190124,190125,190126,191444,191445,191446,191447,191448,191449,191450,191451,191452,191453,191454,191455) GROUP BY TO_CHAR(custrecord_gbb_ri_reporting_date,'YYYY-MM-DD')
+-- 1452:n jälkeen: odotus 12 Active-riviä (1) 1.12. vanhoille työnantajille (4739 Ecom, 4907 Saarni Experience, 3665 Atlas Copco Tools)
+SELECT COUNT(*) FROM customrecord_gbb_monthly_reporting_item WHERE custrecord_gbb_ri_reporting_date = TO_DATE('2026-12-01','YYYY-MM-DD') AND custrecord_gbb_ri_reporting_status = 1
+  AND custrecord_gbb_ri_bike IN (4086,3331,486,36671,8006,25769,29487,30119,34060,33680,33379,34804)
+```
 
 ## Tausta
 
