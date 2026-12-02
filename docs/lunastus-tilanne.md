@@ -427,6 +427,9 @@ on tehty pyörille, jotka eivät ole ilmaisia. Lisäksi 69 jälkiveloituspyörä
   `CREDIT_WRITE_FAILED` lokiin, korjataan käsin. Tapa 4 ja OOMI eivät kirjoita.
 - **Todennettu 17.11.:** File Cabinetin tiedostot vastaavat repojen masteria (diff ilman rivinvaihtoja). Ensimmäistä kulutusajoa
   ei vielä ole; jälkitarkistukset T111 ja T112 (S10-pyörät, lunastuksen jälkeen saapuvat huoltolaskut, kilpatilanne).
+- **Todennettu 2.12. (T111 suljettu):** ajo 30.11. kulutti hyvityksen 97 pyörältä, 0 `CREDIT_WRITE_FAILED`. 20 maksettua
+  hyvityksellistä tilausta 30.11.–1.12.: Paylinkin netto = `eredem_payable_net`, myyntitilaus ja `redemption_paid_at` oikein.
+  Hook loi yhden aiheettoman IC-laskun (INVGBB1017427, 127,50 €) → T112.
 - **Jatko:** keskenkauden lunastuksen työkalu (T113).
 
 ## Avoimet päätökset

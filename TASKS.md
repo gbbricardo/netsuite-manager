@@ -394,57 +394,6 @@ Kauppakirjan PDF näytti `custrecord_sta_end_redemption_price`-kentän (netto) t
 pelkkä brutto, porrastaulu kovakoodattuna 48 arvona. Kaikki statukset.
 **Valmis kun** muutos on tuotannossa, vitest kattaa ADR:n testilistan, ja hyvitys täsmää 1479:n `hyvitys`-lokikenttään vähintään kolmella `SENT`-pyörällä.
 
-### [ ] T111 — Idea: huoltohyvitys "käytetään" lunastuksessa ja näkyy Paylink-tilauksen rivinä (brainstorm, ei takarajaa)
-
-**Liiketoimintapäätös (12.11.2026):** lunastuksessa hyvitys kulutetaan NetSuitessa ja Paylink-tilaukseen lisätään hyvitysrivi,
-joka näyttää, paljonko alkuperäisestä summasta hyvitettiin. Negatiivinen `custrecord_sta_maintenance_sum` kasvaa hyvitetyn
-verran (enintään lunastushinta, ei koskaan positiiviseksi); positiivinen summa nostetaan laskun portaan ylärajaan.
-
-**Ehdotus (kaizen, ei uutta kenttää):** 1479 (`netstuite-send-end-redemption-payment-link`) kirjoittaa käytetyn hyvityksen
-olemassa olevaan huoltosummaan samassa kohdassa kuin `stampSent` / tapa 3. Uudelleenlaskenta antaa sen jälkeen 0, joten
-tuplahyvitys estyy ilman tilakenttää. Paylink-tilaukseen kaksi riviä: lunastus (alkuperäinen brutto) ja *Huoltohyvitys*
-(negatiivinen, = alkuperäinen brutto − maksettava brutto, jolloin summa täsmää sentilleen). Kaava on jo `lib_gbb_redemption_price.js`:ssä.
-
-**Löydetyt riskit (koodista, ei todennettu NetSuitessa):**
-- `sta_ue_bike_register_hook.js:1197` (Staria) lisää pidennysrivejä, kun summa muuttuu positiiviseksi, myös XEDITissä.
-  Kirjoitus on tehtävä `submitFields(..., { ignoreTriggers: true })`, kuten `sta_ss_monthly_maintenance_budget.js:44` tekee.
-- `sta_ss_monthly_maintenance_budget.js` vähentää kuukausibudjettia: jos se käsittelee lunastettuja pyöriä, käytetty hyvitys
-  syntyy uudelleen. Valintaehto tarkistamatta.
-- Ostolaskut (`sta_mr_vendor_bill_logic.js:330`) lisäävät inkrementtinä: kirjoitus säilyy.
-- Lukijat, joiden sääntö on käytävä läpi: 1480 status-sync, `gbb_ext2_paatos.js`, IC-laskuri, cf-gbb-tools (T83-paneeli näyttää käytön jälkeen 0).
-- Brevon `kayttamaton_huoltobudjetti` (ADR 0014 k24) on laskettava ennen kirjoitusta. KS § 11 "ei tallenneta rekisteriin" kumoutuu → uusi ADR.
-
-**Testi 16.11.2026 (todennettu tuotannossa): Paylink hyväksyy negatiivisen rivin.** Tilaus 55232 (id 366989) luotiin API:lla
-1479:n payload-muodolla: *Loppulunastus* 30000 snt + *Huoltohyvitys* −5000 snt, `fi_standard` → HTTP 201. Paylink jakoi rivit itse
-(239,04 + 60,96 / −39,84 − 10,16), yhteensä 250,00, sis. ALV 50,80. Maksusivu ja PDF näyttävät rivit ja ALV-yhteenvedon oikein,
-`info_before` näkyy rivien yläpuolella. Hyvitysrivi lasketaan bruttojen erotuksena, jolloin summa täsmää sentilleen. PDF:n
-"Yks. hinta" on veroton (Paylinkin oma, ei säädettävissä).
-- [x] **Testitilaus 55232 poistettu 17.11.2026** (käyttäjä; Paylink estää poiston 24 h maksusivulla käynnin jälkeen).
-- [ ] **Paytrail-varapolku (päätelty, 17.11.):** `Paylink/paytrail_settlement_import.ss2.js:108` yhdistää rivien nimet →
-  kahden rivin tilaus saa tuotenimen "Työsuhdepyörän loppulunastus, Hyvitys", jota `paylink_ns_processor.ue.js:316` ei tunnista
-  → Error. Vain kun maksu ei tule Paylink-synkin kautta. Seuraa; korjaa, jos tapaus syntyy.
-- [ ] **Vaihe A toteutettu 16.11.2026** (PR #8, merge `19cc3a0`, ladattu File Cabinettiin 16.11.). **Jälkitarkistus ensimmäisen
-  maksetun kahden rivin tilauksen jälkeen:** sen `customrecord_payment_requests`-rivillä `product_name` = *Työsuhdepyörän
-  loppulunastus* (paylink-order-tracking lukee `items[0].title`; S4 ja prosessorin reititys riippuvat siitä), `amount_total` =
-  maksettu brutto ja `ns_status` käsitelty. Rivijärjestyksen säilyminen Paylinkissä on päätelty, ei todennettu.
-
-**Avoimet kysymykset:** ~~1) negatiivinen rivi~~ ratkaistu 16.11. (kyllä); 2) koskeeko myös keskenkauden
-lunastusta (ADR 0024 K9 = pelkkä näyttö)? 3) positiivisenkin hyvityksen katto = lunastushinta? 4) kuukausibudjettiskriptin valinta.
-**Seuraava askel (päätös 16.11.):** vaiheistetaan. **A ensin:** 1479 lähettää kaksi riviä (lunastus + hyvitys), ei kirjoitusta
-NetSuiteen, määrittely `/grill-me`. B (hyvityksen kulutus huoltosummaan) myöhemmin `/grill-with-docs` (ADR 0014/0024/0026).
-**B määritelty 17.11.2026: [ADR 0027](docs/adr/0027-huoltohyvityksen-kaytto-lunastusmaksupyynnossa.md).** Avoimet kysymykset 2–4
-ratkaistu siinä (2: vain kauden loppu, T113; 3: min(hyvitys, hinta); 4: kuukausibudjettiskripti vain OOMI). Seuraavaksi uusi kenttä
-NetSuiteen ja kolmen repon toteutus järjestyksessä lukijat → 1479.
-**B tuotannossa 17.11.2026:** kenttä luotu; vaihe 1 (kirjasto PR #9, 1437 PR #3, 1480 PR #6) ja vaihe 2 (1479 PR #10 + #11,
-merge `9af19de`) ladattu, koot täsmäävät (1479: 45 471 t). Kulutus alkaa 1479:n seuraavasta ajosta.
-- [ ] **Ensimmäisen ajon jälkeen:** `scriptnote` (1479) → `CREDIT_WRITE_FAILED`-rivit; lokirivin `kulutus_*`-kentät; T112 (S10).
-  **Tarkistettu 20.11.2026:** ajot 18.–20.11. lähettivät 18 linkkiä, 0 virhettä, mutta **kaikki OOMI-pyöriä** (hyvitys 0, ADR 0026),
-  joten kulutusta ja kahden rivin tilausta ei ole vielä syntynyt (`eredem_payable_net` täytetty 0 pyörällä). 1480: 196 AUDIT, 0 ERROR.
-  Toista tarkistus, kun ensimmäinen ei-OOMI-pyörä, jonka huoltosumma ≠ 0, saa linkin.
-  **Lähetyspäivät (23.11., 1479:n valintaehdoin + ADD_MONTHS(end, −2)):** **ma 30.11.2026: 97 pyörää** (kaikki positiivinen summa →
-  nostetaan portaan ylärajaan → Staria-hook ajetaan 97 kertaa, T112), 31.12.: 121 (5 neg., 116 pos.), 31.1.2027: 110 (8 neg., 102 pos.).
-  **Uusintatarkistus ti 1.12.2026** (ajo 30.11. klo 08 → loki päivätty 29.11. ~22:02).
-
 ### [ ] T112 — S10-pyörät: tarkista ja korjaa Staria-hookin pidennykset T111 B:n käyttöönoton jälkeen (ei eräpäivää, alkaa B:n latauksesta)
 
 T111 B (päätös 17.11.2026, vaihtoehto c) kirjoittaa positiivisen huoltosumman portaan ylärajaan myös S10-pyörille.
