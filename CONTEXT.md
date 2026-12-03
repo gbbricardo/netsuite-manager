@@ -443,6 +443,25 @@ Kirjanpitokausi jolle pyörän konsernisisäinen lunastus kuuluu. Se on aina se 
 päättyy — jälkiveloitetulla pyörällä se kuukausi jona velvoitteet hoidettiin, ei alkuperäinen
 päättymiskuukausi. Myöhässä tunnistettu lunastus saa oman, menneen kautensa.
 
+## Kuukausiraportoinnin käsitteet
+
+### Raportointipäivä
+
+Kuukauden ensimmäinen päivä, jolle kuukausiraportoinnin rivi kuuluu. Se kertoo, minkä kuukauden
+palkka-aineistossa rivi näkyy työnantajalle. Raportointipäivä ei ole tapahtuman päivä: muutos, joka
+tapahtuu marraskuussa, voi näkyä joulukuun raportointipäivällä.
+
+Kuukausiraportointi kuvaa tilannetta raportointihetkellä, ei takautuvasti. Muutospyynnön muutos
+raportoidaan sen kuukauden jälkeiselle raportointipäivälle, jona muutospyyntö käsitellään (tai
+myöhemmälle, jos muutos tulee voimaan myöhemmin). Ainoa poikkeus on **pidennys**: se raportoidaan
+käsittelykuukauden raportointipäivälle, koska pidennykset käsitellään kuun ensimmäisenä päivänä
+ennen kuukauden rivien luontia.
+
+Jälkiveloitus ja hyvitys ovat erillisiä laskuja; ne eivät muuta sitä, mitä sopimusrivit
+laskuttavat, eivätkä ne itse määrää raportointipäivää.
+
+_Vältä_: suljettu raportointipäivä (sulkemista ei käytetä, sääntö riippuu vain käsittelykuukaudesta)
+
 ## Poikkeamaraportoinnin käsitteet
 
 ### Tarkistus

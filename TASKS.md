@@ -46,8 +46,140 @@ arkistoon.
 | T83 | cf-gbb-tools: "Huoltohyvitys lunastushinnasta" -kenttä pyörärekisterityökaluun (erillinen istunto, ei takarajaa) |
 | T84 | B033466: varkauden lunastus peruttu (pyörä löytyi), seurantapisteet 29.10.–1.11. |
 | B046508 | lunastushinta 0 — onko hinta oikeasti 0 vai puuttuuko se |
+| T115 | Raportointipäivä käsittelykuukaudesta (ADR 0028): tuotannossa 3.12., **todennus 1.1.2027 ajon jälkeen** (H8) |
+| T116 | Tyypin 9 CR ilman tyypin 13 alustus-CR:ää → Warning-rivi (lähde selvittämättä), **ennen 1.1.2027** |
+| T117 | `cr_pause_plan.js:151`: OOMI-tauko-CR menee Erroriin, kun sopimus päättyy kuun keskellä (cr-scripts), **ennen 1.1.2027** |
+| T118 | Tauon hyvitys-CR hyvitti myös hallintamaksun ja kuukauden, joka ei ollut taukoa (cr-scripts), **ennen 1.1.2027** |
+| T119 | Hubi päivittää rekisterin työnantajan ilman siirto-CR:ää tai ennen sen voimaantuloa, **ennen 1.1.2027** |
+| T120 | Kaksi päättävää CR:ää samalle pyörälle → kaksi Ended-riviä samalle kuulle, **ennen 1.1.2027** |
+| T121 | Siirtopaketin Active/New-rivi saa yhä vuokran tynkäriviltä (Hanza 24.11.), T99:n korjaus ei kata (monthly-reporting) |
+| T122 | Keskenkauden lunastustilauksen Payment requestilla ei ole pyörälinkkiä (paylink-order-tracking) |
+| T123 | Loppulunastuslinkki: kaksi avointa tilausta yhdelle pyörälle / `link_sent` ilman Payment requestia (1479 tai order-tracking) |
+| T124 | `ri_update` ei ole uudelleenajettava käsikorjausten jälkeen (monthly-reporting, matala kiire) |
+| T125 | Ilmoita Starialle: catch-up-kuukauden hallintamaksu kahdesti Leasingmaksu-ryhmittelyssä (B046864, +15,94 €), **ennen 1.1.2027** |
+| T126 | Laskun liitteen pyöristys täsmäämään laskuihin (puolikas sentti ylöspäin, netsuite-invoice-attachment-scripts), **ennen 1.1.2027** |
+| T127 | Lunastusmaksupyyntöjen lähetys: vastaanottajan sähköposti haetaan Hubista (tai siirto Trigger.dev:iin) |
+| T128 | Kauppakirjojen lähetys: vastaanottajan sähköposti haetaan Hubista (tai siirto Trigger.dev:iin) |
+| T129 | Paylink-tilauksiin mukaan aina käyttäjän puhelinnumero |
 | V7–V8 | OOMI-vuokrahintojen alihanke |
 | Dok | lokikellon aikaero dokumenteissa |
+
+---
+
+## Kuukausiajosta 1.12.2026 löytyneet skriptiviat (korjattava ennen 1.1.2027 ajoa)
+
+Lähde kaikille: [`docs/kuukausiajo-2026-12-projekti.md`](docs/kuukausiajo-2026-12-projekti.md). Jokainen alla oleva vika
+korjattiin 1.12. käsin CSV-importilla tai jäi auki. Tehtävä kertoo syyn ja seurauksen, ei korjaustapaa: korjaus kulkee
+sibling-change-työnkulun kautta (ehdotus → grill → määrittely). *Todennettu* = SuiteQL tai UI 1.12.; *päätelty* = luettu koodista.
+
+### [ ] T115 — Pidennys-CR:n UE kirjoittaa RI-rivin seuraavalle kuulle, kun CR käsitellään kuun 1. päivänä (monthly-reporting)
+
+**Syy (päätelty koodista):** `ue_reporting_item_late_redemption_prolongation.js:191-192` (C3) ja
+`ue_reporting_item_maintenance_prolongation.js:111-112` (C4) valitsevat rivin päiväksi aina Done-hetken seuraavan kuun
+1. päivän (`nextPeriodStart()`). `ri_creation` käyttää eri sääntöä (päivä < 7 → kuluva kuu, `mr_monthly_reporting_ri_creation.js:212-220`).
+Uusi ajojärjestys (pidennys → CR → RI, pysyvä 30.11. alkaen) käsittelee pidennys-CR:t kuun 1. päivänä, joten säännöt osuvat eri kuukausiin.
+Sama sääntö on tyypin 1 siirto-UE:ssa (pari seuraavan kuun 1. päivälle).
+**Seuraus (todennettu 1.12.):** 332 pidennetyn pyörän huomio ja päättymispäivä syntyivät 1.1.2027-riville, joulukuun rivi ilman niitä.
+Korjattiin kolmella importilla (04–06, 243 + 99 + 99 riviä). Ilman korjausta työnantaja näkee joulukuussa vanhan päättymispäivän ilman
+selitystä ja tammikuulle syntyy ennenaikainen rivi. Toistuu 1.1.2027 joka pidennetylle pyörälle.
+**Tila 3.12.2026:** korjattu [ADR 0028](docs/adr/0028-raportointipaiva-kasittelykuukaudesta.md):n mukaan, netsuite-monthly-reporting
+PR #2 (yhdistetty; ennen sitä PR #1 toi `dev`in = tuotannon masteriin). Tuotannossa 3.12.: `lib_reporting_date.js` ja viisi UE:tä
+File Cabinet -kansiossa 33843, sisältö todennettu identtiseksi masterin kanssa. **Avoinna H8:** 1.1.2027 ajon jälkeen UE:iden
+lokit (ei latausvirheitä) ja [`kuukausiajo-tarkistuslista.md`](queries/kuukausiajo-tarkistuslista.md) § 8 = 0 riviä; sen jälkeen arkistoon.
+
+### [ ] T116 — Tyypin 9 konsernisiirto-CR ilman tyypin 13 alustus-CR:ää tuottaa Warning-rivin (lähde selvittämättä + monthly-reporting)
+
+**Syy (todennettu 30.11.):** 17 tyypin 9 CR:ää (`F20261120-…`/`F20261123-…`, 8090–8136, Done 20.–23.11.) luotiin ilman tyypin 13 CR:ää.
+`ue_reporting_item_transfers.js:607-611` etsii alustus-CR:n (`automation_logs` sisältää `Type9=CR-<id>`) ja luo Warning-rivin, kun sitä ei ole.
+Kuka tai mikä F-nimiset CR:t luo, on selvittämättä.
+**Seuraus:** 17 Warning-riviä 1.12.:lle, jotka olisivat pidättäneet viiden työnantajan koko joulukuun CSV:n (D8). Siirtopari (Ended vanha /
+New uusi) ei synny automaattisesti, joten se tehtiin importeilla 01–03, ja siirtopäivä oli 12/17:llä väärä ensimmäisessä importissa.
+Toistuu joka kerta, kun sama lähde luo CR:iä.
+
+### [ ] T117 — `cr_pause_plan.js:151` hylkää OOMI-tauko-CR:n, kun sopimus päättyy kuun keskellä (cr-scripts)
+
+**Syy (todennettu lokista ja koodista 30.11.):** tarkistus vaatii, että pyörän viimeisen tulevan sopimusrivin loppupäivä on täsmälleen
+CR:n `custrecord_cr_end_date`. OOMI-pyörän viimeinen rivi päättyy kuun viimeiseen päivään (osarivi), rekisterin ja CR:n loppupäivä kuun keskelle.
+**Seuraus:** CR:t 8270, 8275, 8283 (Peab Industri) menivät Erroriin ennen kuin mitään muutettiin. Käsittelemättä rivit eivät sulkeudu tauon
+alussa, ja tauko laskutetaan ja raportoidaan Active-tilaisena. Korjattiin käsin muuttamalla CR:n päivät. Koskee jokaista OOMI-taukoa,
+jonka sopimus päättyy kuun keskellä; aiempien vastaavien CR:ien tila tarkistamatta.
+
+### [ ] T118 — Tauon hyvitys-CR hyvitti hallintamaksun ja kuukauden, joka ei ollut taukoa (cr-scripts)
+
+**Syy (osittain päätelty):** hyvitys-CR:t 8271 (B044201) ja 8276 (B044262), jotka syntyivät tauko-CR:ien kanssa, hyvittivät joulukuun
+sekä vuokran (item 30) että hallintamaksun (item 31). Tauossa vain vuokra pysähtyy, hallintamaksu jatkuu. B044262:n tauko alkaa vasta 1.1.2027
+(yksi Payment request 1.1.–31.5.2027), mutta joulukuu hyvitettiin. Onko syy käsittelijän rivivalinnassa vai CR:n alkuperäisissä päivissä
+(korjattiin käsin ennen ajoa, T117), on todentamatta.
+**Seuraus (todennettu):** ylihyvitys CRMGBF0004438 (12,90 € netto hallintamaksua) ja CRMGBF0004439 (koko −117,40 €), korjaus taloustiimille käsin.
+Toistuu jokaisessa OOMI-tauossa, jos syy on käsittelijässä.
+
+### [ ] T119 — Hubi päivittää rekisterin työnantajan ilman siirto-CR:ää tai ennen CR:n voimaantuloa (Hubi / Staria Integration user)
+
+**Syy (todennettu UI:n System Notesista 1.12.):** Hubi kirjoittaa siirron valmistuessa rekisterin `employer`- ja `bill_to_cus`-kentät
+REST-rajapinnan kautta (*Staria Integration user*). Kori A: siirto tehtiin Hubissa, CR:ää ei luotu (B007284, B014317, B016165). Kori A2:
+CR 7833 asettaa siirron 1.1.2027:lle, mutta Hubi vaihtoi rekisterin jo 9.11. ja samalla `VEROVAPAA` T → F ja tyhjensi kustannuspaikan (B035361).
+**Seuraus:** raportointi seuraa rekisteriä, laskutus sopimusrivejä/CR:ää. 1452 loi Warning-rivit ("Vastaavaa tilausriviä ei löytynyt"), jotka
+pidättävät työnantajan CSV:n; vanhan työnantajan rivit perivät väärän verovapauden ja kustannuspaikan (myös tammikuun Ended-rivi 189212).
+Korjattiin importeilla 08–10 ja jälkikäteen luotavilla CR:illä. Toistuu jokaisessa Hubissa tehdyssä siirrossa.
+
+### [ ] T120 — Kaksi päättävää CR:ää samalle pyörälle tuottaa kaksi Ended-riviä samalle kuulle (cr-scripts / monthly-reporting)
+
+**Syy (todennettu 1.12.):** pyörälle on voitu luoda toinen tyypin 2 CR, kun ensimmäinen on jo Done: B039331 (CR 7841 ja 7981, eri `official_end`),
+B039948 (7839 ja 7983). B018941: Siirto TA -CR 7824 ja myöhempi 2C-CR 8127. Kumpikin CR tuottaa oman Ended-rivin; `ri_update`n
+employerCheck vain liputtaa ("resolve manually"), ja 3a poisti uuden työnantajan rivin.
+**Seuraus:** sama pyörä kahdesti CSV:ssä (tuplaraportointi palkanlaskentaan), ellei korjata käsin (import 07). B018941:llä siirtopaketti
+laskutti joulukuun uudelle työnantajalle (Biletti), vaikka sopimus päättyi 30.11.: laskutuskorjaus taloustiimille.
+
+### [ ] T121 — Siirtopaketin Active/New-rivi saa yhä vuokran tynkäriviltä (monthly-reporting, T99/T101:n jatko)
+
+**Syy (todennettu 1.12., syy koodissa todentamatta):** Hanza Mechanics Heinävesi Oy -siirtopaketin (CR:t 8168–8209, luotu 24.11.) 10 Active/New-riviä
+sai vuokraksi 7,71–59,83 € tynkäriviltä, vaikka T99:n `findLeaseFee`-korjaus ladattiin 4.11. Korjaus ei siis kata tätä tapausta.
+**Seuraus:** palkka-CSV:hen menisi väärä vuokra (pyöräedun arvo) uuden työnantajan työntekijöille. Korjattiin importilla 12.
+Havaitaan vain T99-kyselyllä ennen CSV:tä. T101 jää auki, kunnes tämä on selvitetty.
+
+### [ ] T122 — Keskenkauden lunastustilauksen Payment requestilla ei ole pyörälinkkiä (paylink-order-tracking)
+
+**Syy (todennettu 1.12.):** `customrecord_payment_requests.custrecord_pl_ns_bike_id` on tyhjä keskenkauden lunastuksen tilauksilla
+(*Työsuhdepyörän kesken kauden lunastus*), toisin kuin loppulunastuksessa.
+**Seuraus:** maksua ei löydy pyörästä; vaiheessa 4c kuusi tilausta haettiin käsin nimellä ja sähköpostilla, ja yksi maksettu (B039091, 27.11.)
+oli jäänyt huomaamatta, joten pyörä oli väärin maksamattomien listalla. Pyöräkohtaiset tarkistukset ja raportit eivät näe näitä maksuja (päätelty).
+
+### [ ] T123 — Loppulunastuslinkki: kaksi avointa tilausta yhdelle pyörälle ja `link_sent` ilman Payment requestia (1479 tai paylink-order-tracking)
+
+**Syy (todennettu tila, syy selvittämättä):** B003047:llä kaksi avointa loppulunastustilausta (351160 ja 340722, molemmat luotu 2.10.).
+B031964:llä `eredem_link_sent` = T, mutta Payment requestia ei ole.
+**Seuraus:** B003047 voi maksaa kahdesti, ja kuukausihyvitys (vaihe 4b) ei tiedä, kumpaa tilausta muuttaa. B031964:n maksua ei voi yhdistää
+pyörään, joten status-sync ei kirjaa lunastusta, ja pidennysajo jatkaa jälkiveloitusta (päätelty). Molemmat ohitettiin 4b:ssä ja jäivät käsin hoidettaviksi.
+
+### [ ] T124 — `ri_update` ei ole uudelleenajettava käsikorjausten jälkeen (monthly-reporting, matala kiire)
+
+**Syy (päätelty koodista, projektin vaihe 4.3):** `employerFieldCheck` vertaa rivejä rekisteriin ja kääntää käsin korjatut rivit takaisin Warningiksi.
+**Seuraus:** kun Warning-rivit on korjattu importeilla, `ri_update`a ei voi ajaa uudelleen, vaikka CR:iä käsiteltäisiin sen jälkeen (esim. myöhässä
+Doneksi menevä pidennys-CR jää ilman rivin päättymispäivän päivitystä). Kaikki myöhemmät muutokset on tehtävä käsin.
+
+### [ ] T125 — Ilmoita Starialle: laskutusmoottori laskuttaa catch-up-kuukauden hallintamaksun kahdesti Leasingmaksu-ryhmittelyssä (Staria)
+
+**Löydös:** [`findings/2026-12-03-b046864-catch-up-hallintamaksu-kahdesti.md`](findings/2026-12-03-b046864-catch-up-hallintamaksu-kahdesti.md)
+**Syy (päätelty koodista):** `invoice.functions.js:209` ja `:236` tekevät matalan kopion, joten `:232` ryhmittelysumma kirjautuu myös
+catch-up-vuokrariville. Hallintamaksun oma catch-up-rivi tulee lisäksi.
+**Seuraus (todennettu 3.12.):** B046864 (Bravida), INVGBF1053605: joulukuun hallintamaksu laskutettu kahdesti, +15,94 € netto (20,00 € sis. ALV).
+Toistuu jokaisella ryhmittelyasiakkaan uudella pyörällä, joka laskutetaan catch-upina. Sama kuvio B036969:llä 2/2026 (ei todennettu).
+
+- [ ] Lähetä Starialle ilmoitus: tapaus B046864 / SOGBF0048717, koodikohdat `:209`, `:232`, `:236`, `:266` ja pyyntö korjata moottori.
+- [ ] Pyydä Starialta arvio korjauksen aikataulusta (ennen 1.1.2027 ajoa, jos mahdollista).
+- [ ] Kun korjaus on tuotannossa: tarkista seuraavan ajon catch-up-rivit ryhmittelyasiakkailta (SO-rivin hinta = rivin `price_month`).
+
+### [ ] T126 — Laskun liite pyöristää puolen sentin hinnat alaspäin, lasku ylöspäin (netsuite-invoice-attachment-scripts)
+
+**Syy (todennettu 3.12.):** `InvoiceAttachmentHelpers.js` `formatFinnishDecimal` käyttää `parseFloat(value).toFixed(2)`. Liukulukuna 80.645 on
+80.64499…, joten liitteeseen tulee 80,64. Laskulla NetSuite pyöristää ylöspäin: 80,65 (esim. rivi 116917, SOGBF0049511).
+**Seuraus:** tammikuun 2027 liitteessä (`invoice_attachment_01-2027.csv`) 37 riviä oli sentin laskua pienempiä, yhteensä 0,37 €.
+Korjattiin käsin liitteeseen 3.12. Toistuu joka kuukausi, kunnes skripti on korjattu.
+
+- [ ] Korjaa pyöristys niin, että liitteen netto vastaa laskurivin summaa (puolikas sentti ylöspäin). Brutto lasketaan kuten ennen.
+- [ ] Yksikkötesti: 80.645 → `80,65`, 63.745 → `63,75`, 15.9363 → `15,94`.
+- [ ] Sibling-change-työnkulku. Huom.: tuotannossa oleva versio on repon committaamaton työkopio, ei HEAD. Commitoi se ensin.
+- [ ] Seuraavan ajon jälkeen: liitteen netto = laskurivin `netamount` kaikilla riveillä, joilla määrä on 1.
 
 ---
 
@@ -437,6 +569,33 @@ Ennen CR:ien perumista 1479 olisi ohittanut pyörän (`cr_2_10`) ja 1480 pitäny
 - [x] **1.11. ri_update:** RI 155084 (`WARNING_BIKE-33466_2026-11`) saa `lease_fee_vat0` = 80,64541833 vaiheessa 1b
   (`can_be_updated` = T, työnantaja 2264; päätelty koodista). **Todennettu 1.11.2026 SuiteQL:** status 1 (Active), `lease_fee_vat0 = 80.64541833`.
 - [ ] Talous: CRMGBF0004049 ja INVGBF1047148 ovat molemmat Open eikä niitä ole kohdistettu toisiinsa (28.10.). CRMGBB0002772 (−200) Open.
+
+### [ ] T127 — Lunastusmaksupyyntöjen lähetys: vastaanottajan sähköpostiosoite haetaan Hubista (tai siirto Trigger.dev:iin)
+
+**Tausta ja tavoite:** Lunastusmaksupyyntöjen lähetyksessä (loppulunastuksen maksulinkit, skripti 1479 / `netstuite-send-end-redemption-payment-link` ja mahdolliset keskenkauden maksulinkit) vastaanottajan sähköpostiosoite halutaan hakea Hubista (repo: `C:\Users\Riku\Documents\GitHub\GoByBike`), jotta viestit toimitetaan aina käyttäjän ajantasaiseen osoitteeseen. Jos hakua tai integraatiota ei pystytä toteuttamaan NetSuitessa luotettavasti (esim. timeoutit, autentikaatio tai governance), siirretään lunastusmaksupyyntöjen lähetysprosessi Trigger.dev:iin.
+
+- [ ] Selvitä Hubin rajapinta ja tietomalli vastaanottajan sähköpostiosoitteen noutamiseksi pyörän tai käyttäjän ID:n perusteella (`C:\Users\Riku\Documents\GitHub\GoByBike`).
+- [ ] Arvioi NetSuite-toteutettavuus: voidaanko osoite hakea HTTP-kutsulla skriptissä 1479 (`N/https`) vai synkronoidaanko se erikseen.
+- [ ] Jos NetSuite-integraatio ei ole toteuttamiskelpoinen tai luotettava, suunnittele ja toteuta maksupyyntöjen lähetys Trigger.dev-työnkulkuna.
+- [ ] Varmista idempotenssi, virheenkäsittely ja lähetysloki (Brevo + NetSuite-leimat).
+
+### [ ] T128 — Kauppakirjojen lähetys: vastaanottajan sähköpostiosoite haetaan Hubista (tai siirto Trigger.dev:iin)
+
+**Tausta ja tavoite:** Kauppakirjojen PDF-luonnissa ja lähetyksessä (`netsuite-send-bill-of-sale-pdf`, skripti 2021) vastaanottajan sähköpostiosoite halutaan hakea Hubista (repo: `C:\Users\Riku\Documents\GitHub\GoByBike`), jotta kauppakirja toimitetaan käyttäjän oikeaan ja ajantasaiseen sähköpostiin. Jos osoitteen hakua tai integraatiota ei onnistuta toteuttamaan NetSuitessa, siirretään kauppakirjojen lähetysprosessi Trigger.dev:iin.
+
+- [ ] Selvitä Hubin rajapinta ja osoitteen nouto kauppakirjan saajalle (`C:\Users\Riku\Documents\GitHub\GoByBike`).
+- [ ] Arvioi NetSuite-toteutettavuus `netsuite-send-bill-of-sale-pdf`-skriptissä (haku suoraan Hubista vs. nykyinen tallennettu haku / NetSuite-yhteystieto).
+- [ ] Jos NetSuite-toteutus ei ole toteuttamiskelpoinen, suunnittele ja toteuta kauppakirjojen generointi- ja lähetysprosessi Trigger.dev:iin.
+- [ ] Varmista, että idempotenssiliput (`custrecord_gbb_bill_of_sale_sent_to_user`) ja Brevo-toimitus toimivat katkeamatta.
+
+### [ ] T129 — Paylink-tilauksiin mukaan aina käyttäjän puhelinnumero
+
+**Tausta ja tavoite:** Paylink-tilauksia luotaessa (esim. `netstuite-send-end-redemption-payment-link` / `lib_gbb_paylink_api.js`, keskenkauden lunastukset, `netsuite-paylink-order-tracking`) tilauksen tietoihin on sisällytettävä aina käyttäjän puhelinnumero.
+
+- [ ] Tarkista Paylink API:n vaatimukset ja kenttä puhelinnumerolle tilaus-payloadissa (`lib_gbb_paylink_api.js`).
+- [ ] Selvitä puhelinnumeron lähde NetSuitessa (esim. `customrecord_sta_bike_register` / kontaktitiedot) tai Hubissa.
+- [ ] Päivitä tilauksen luontifunktiot välittämään puhelinnumero Paylinkiin.
+- [ ] Testaa ja todenna tilauksen luonti testitilauksella (varmista, että puhelinnumero tallentuu Paylinkiin oikein eikä tyhjä tai puuttuva numero kaada luontia).
 
 ---
 

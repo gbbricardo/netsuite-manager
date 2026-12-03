@@ -142,6 +142,24 @@ WHERE custrecord_gbb_ri_reporting_date = TO_DATE('<D>','YYYY-MM-DD') AND custrec
 ```
 Jos T28 tai T29 palauttaa rivejä, tee sama CSV-import kuin 1.10. (`imports/2026-10-01-turhat-palkkahuomiot/`, `…-myohassa-teksti-ended/`) ennen CSV:tä.
 
+## 8. Pidennyksen tekstit jakautuneet kahdelle kuukaudelle (ADR 0028, T115)
+
+**Odotus 0**, kun T115 on tuotannossa. `<D>` = kuluvan ajon raportointipäivä. Osuma = seuraavan kuun rivi, jolla on päättymispäivän
+muutosteksti (C4), vaikka pyörän pidennys-CR käsiteltiin kuluvana kuuna: C4:n ohitus petti, ja sama tieto on raportoitu kahdesti.
+Pelkkä C4-teksti ilman pidennys-CR:ää on oikein (muu päättymispäivän siirto), eikä tämä kysely näe sitä.
+```sql
+SELECT ri.id, ri.name, ri.custrecord_gbb_ri_reporting_status st FROM customrecord_gbb_monthly_reporting_item ri
+WHERE ri.custrecord_gbb_ri_reporting_date = ADD_MONTHS(TO_DATE('<D>','YYYY-MM-DD'),1) AND ri.custrecord_gbb_ri_reporting_status <> 6
+  AND ri.custrecord_gbb_ri_gbb_notification LIKE '%Vuokrakauden päättymispäivä on muuttunut%'
+  AND EXISTS (SELECT 1 FROM customrecord_subscrption_change_request cr
+    WHERE cr.custrecord_cr_bike_registry = ri.custrecord_gbb_ri_bike AND cr.custrecord_cr_type = 7
+      AND LOWER(cr.altname) LIKE '%pidennys%' AND cr.custrecord_cr_status = 2
+      AND cr.custrecord_cr_closed_date >= TO_DATE('<D>','YYYY-MM-DD')
+      AND cr.custrecord_cr_closed_date <  ADD_MONTHS(TO_DATE('<D>','YYYY-MM-DD'),1))
+```
+Kontrolli (todennettu 2.12.2026, `<D>` = 2026-12-01, **ilman** tilarajausta): 99 riviä, eli 1.1.2027:n Deleted-pidennysrivit,
+jotka vanha sääntö kirjoitti seuraavaan kuuhun (import 06). Tilarajauksella 0, koska ne on poistettu.
+
 ## 1.11.2026: erityistarkistukset
 
 **T67 luokka C:** takautuvasti päättyneiden marraskuun Ended-riveille tulee lippu. **Odotus 10/10 `LIPPU`.** B033466 on poissa kyselyn tuloksista: sen lunastus peruttiin 28.10., ja Ended-rivi 153082 on Deleted (TASKS T84). B033466:n marraskuun rivi on Active-rivi 155084, jonka vuokra pitää olla 80,65.
