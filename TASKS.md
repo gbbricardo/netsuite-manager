@@ -572,30 +572,76 @@ Ennen CR:ien perumista 1479 olisi ohittanut pyörän (`cr_2_10`) ja 1480 pitäny
 
 ### [ ] T127 — Lunastusmaksupyyntöjen lähetys: vastaanottajan sähköpostiosoite haetaan Hubista (tai siirto Trigger.dev:iin)
 
-**Tausta ja tavoite:** Lunastusmaksupyyntöjen lähetyksessä (loppulunastuksen maksulinkit, skripti 1479 / `netstuite-send-end-redemption-payment-link` ja mahdolliset keskenkauden maksulinkit) vastaanottajan sähköpostiosoite halutaan hakea Hubista (repo: `C:\Users\Riku\Documents\GitHub\GoByBike`), jotta viestit toimitetaan aina käyttäjän ajantasaiseen osoitteeseen. Jos hakua tai integraatiota ei pystytä toteuttamaan NetSuitessa luotettavasti (esim. timeoutit, autentikaatio tai governance), siirretään lunastusmaksupyyntöjen lähetysprosessi Trigger.dev:iin.
+**Tausta ja nykytila (SuiteScript):**
+- Loppulunastuksen maksulinkkiskripti 1479 (`customscript_send_redemption_link`, repo `netstuite-send-end-redemption-payment-link`, `gbb_mr_send_end_redemption_paylink.js`) ajaa päivittäin klo 08:00 Helsinki-aikaa.
+- Se valitsee lunastusikkunassa olevat Active-pyörät SuiteQL:llä, laskee hinnan huoltohyvityksineen (`lib_gbb_redemption_price.js`), luo Paylink-tilauksen (`lib_gbb_paylink_api.js`), leimaa pyörän (`custrecord_gbb_eredem_link_sent = T`) ja lähettää Brevolla viestin (`/SuiteScripts/Brevo/lib_brevo_api.js`).
+- Vastaanottajan sähköposti haetaan NetSuiten `customer`-tietueesta (`LEFT JOIN customer c ON c.id = br.custrecord_sta_enduser`). Tämä osoite on usein vanhentunut työsähköposti (työsuhde päättynyt tai sähköpostiosoite muuttunut), jolloin viestit päätyvät bouncereihin tai fallback-osoitteeseen (`info@gobybike.fi`).
 
-- [ ] Selvitä Hubin rajapinta ja tietomalli vastaanottajan sähköpostiosoitteen noutamiseksi pyörän tai käyttäjän ID:n perusteella (`C:\Users\Riku\Documents\GitHub\GoByBike`).
-- [ ] Arvioi NetSuite-toteutettavuus: voidaanko osoite hakea HTTP-kutsulla skriptissä 1479 (`N/https`) vai synkronoidaanko se erikseen.
-- [ ] Jos NetSuite-integraatio ei ole toteuttamiskelpoinen tai luotettava, suunnittele ja toteuta maksupyyntöjen lähetys Trigger.dev-työnkulkuna.
-- [ ] Varmista idempotenssi, virheenkäsittely ja lähetysloki (Brevo + NetSuite-leimat).
+**Hubin rajapinnat ja tietomalli (`GoByBike`):**
+- Hubin Prisma-tietomallissa `User`-taulusta löytyvät ajantasaiset kentät: `email` (ensisijainen), `secondaryEmail` (toissijainen/henkilökohtainen) ja `phoneNumber`.
+- Pyörät ja tilaukset linkittyvät `BikePurchaseOrder`-taulun kautta: `order.netsuiteBikeRegistryExternalId` vastaa NetSuiten rekisterin `externalid`-kenttää (`getSafeOrderByBikeRegistryExternalId`).
+- Hubissa on jo valmis API-reitti `POST /api/buyoutPaymentRequests/v1` (Bearer-token `ORDER_API_INCOMING_API_TOKEN`), joka luo Paylink-tilauksen ja lähettää Brevo-viestin käyttäjän ajantasaiseen sähköpostiin.
+
+**Suositus (NetSuite vs. Trigger.dev):**
+- **Strateginen suositus: Siirretään prosessi Trigger.dev:iin (`triggerd.dev`).**
+  - Trigger.devissä on jo valmis tuotantoinfrastruktuuri, Hubi-integraatio (`src/lib/hubi-api`), NetSuite-integraatio (`src/lib/netsuite-api`) ja Brevo-integraatio (`src/lib/brevo-api`).
+  - NetSuiten sisällä tehtävä `N/https`-kutsu toisi Map/Reduce-ajoon kolmannen ulkoisen API-riippuvuuden (Hubi + Paylink + Brevo), mikä lisää timeout- ja governance-riskejä SuiteCloudissa.
+  - Trigger.dev tarjoaa vaiheittaisen orkestroinnin automaattisilla retryillä (esim. jos Brevo tai Paylink palauttaa 429/5xx, tila ei korruptoidu).
+- **Välivaiheen ratkaisu NetSuitessa (jos halutaan nopea paikkaus ennen Trigger.dev-siirtoa):**
+  - Skriptiin 1479 lisätään `N/https`-haku Hubin rajapintaan pyörän `externalid`:llä; jos Hubi ei vastaa tai tietoa ei löydy, käytetään NetSuiten `c.email`-osoitetta fallbackina.
+
+- [ ] Päätös arkkitehtuurista: toteutetaanko suoraan Trigger.dev-ajona vai välivaiheen NetSuite-laajennuksena.
+- [ ] Määrittele Hubin API-endpoint käyttäjätietojen noutoon pyörän `externalid`:n perusteella (tai käytä suoraan Hubin `POST /api/buyoutPaymentRequests/v1` -reittiä).
+- [ ] Varmista osoitteen valintalogiikka: `secondaryEmail` vs. `email` (jos ensisijainen on vanha työsähköposti).
+- [ ] Varmista idempotenssi ja NetSuite-leimojen (`custrecord_gbb_eredem_link_sent`) oikeellisuus.
 
 ### [ ] T128 — Kauppakirjojen lähetys: vastaanottajan sähköpostiosoite haetaan Hubista (tai siirto Trigger.dev:iin)
 
-**Tausta ja tavoite:** Kauppakirjojen PDF-luonnissa ja lähetyksessä (`netsuite-send-bill-of-sale-pdf`, skripti 2021) vastaanottajan sähköpostiosoite halutaan hakea Hubista (repo: `C:\Users\Riku\Documents\GitHub\GoByBike`), jotta kauppakirja toimitetaan käyttäjän oikeaan ja ajantasaiseen sähköpostiin. Jos osoitteen hakua tai integraatiota ei onnistuta toteuttamaan NetSuitessa, siirretään kauppakirjojen lähetysprosessi Trigger.dev:iin.
+**Tausta ja nykytila (SuiteScript):**
+- Kauppakirjojen lähetysskripti 2021 (repo `netsuite-send-bill-of-sale-pdf`, `gbb-mr-send-bill-of-sale-pdf.js`) poimii Map/Reducella lunastetut pyörät (`status = 2`, kaikki leasingmaksut maksettu, `custrecord_gbb_bill_of_sale_sent_to_user = F`).
+- Saajan sähköpostiosoite luetaan NetSuiten `customer`-tietueelta (`join: custrecord_sta_enduser`, `email`), mikä aiheuttaa osoitteiden vanhentuessa bouncereita (esim. T110:ssa havaittiin 22 hardBouncea).
+- PDF renderöidään NetSuiten sisäisellä `N/render`-moduulilla XML-pohjasta (`custtmpl_gbb_kauppakirja_2_bill_of_sale_attachment.xml`), jonka ulkoasumuokkaukset ja fonttituki ovat erittäin rajoitettuja.
 
-- [ ] Selvitä Hubin rajapinta ja osoitteen nouto kauppakirjan saajalle (`C:\Users\Riku\Documents\GitHub\GoByBike`).
-- [ ] Arvioi NetSuite-toteutettavuus `netsuite-send-bill-of-sale-pdf`-skriptissä (haku suoraan Hubista vs. nykyinen tallennettu haku / NetSuite-yhteystieto).
-- [ ] Jos NetSuite-toteutus ei ole toteuttamiskelpoinen, suunnittele ja toteuta kauppakirjojen generointi- ja lähetysprosessi Trigger.dev:iin.
-- [ ] Varmista, että idempotenssiliput (`custrecord_gbb_bill_of_sale_sent_to_user`) ja Brevo-toimitus toimivat katkeamatta.
+**Hubin rajapinnat ja Trigger.dev (`triggerd.dev`):**
+- Repossa `triggerd.dev` on **jo valmiina tuotantotason Puppeteer/Chromium-pohjainen kauppakirjojen PDF-renderöinti** (`src/trigger/bill-of-sale-pdf/bill-of-sale-pdf.ts`), joka korvaa NetSuiten XML-pohjan ja tuottaa pikselintarkan A4-PDF:n.
+- Trigger.dev-ympäristö sisältää jo valmiit kirjastot Hubi-rajapinnoille (`getHubiClientCompanies` ym.), NetSuite SuiteQL -kyselyille ja Brevo-lähetykselle.
+
+**Suositus (NetSuite vs. Trigger.dev):**
+- **Yksiselitteinen suositus: SIIRRETÄÄN KAUPPAKIRJOJEN LÄHETYS TRIGGER.DEV:IIN.**
+  - NetSuite-skriptin laajentaminen Hubi-rajapintakutsuilla (`N/https`) ei ole kannattavaa, koska sen PDF-moottori (`N/render`) on vanhanaikainen ja Trigger.devissä on jo valmis Chromium-pohjainen ratkaisu.
+  - Trigger.dev-työnkulku:
+    1. Hakee lunastetut ja lähettämättömät pyörät NetSuitesta SuiteQL:llä (`custrecord_gbb_bill_of_sale_sent_to_user = 'F'`).
+    2. Hakee saajan ajantasaiset yhteystiedot Hubista (`User.email`, `User.firstName`, `User.lastName`).
+    3. Generoi PDF:n Trigger.devin omalla `bill-of-sale-pdf`-taskilla.
+    4. Lähettää PDF-liitteen käyttäjälle Brevo API:lla (`src/lib/brevo-api`).
+    5. Merkitsee NetSuiteen `custrecord_gbb_bill_of_sale_sent_to_user = 'T'`.
+
+- [ ] Toteuta Trigger.dev-ajastettu työnkulku (`bill-of-sale-scheduler`), joka korvaa skriptin 2021.
+- [ ] Kytke saajan sähköpostin haku Hubista pyörän `externalid`:n avulla.
+- [ ] Testaa PDF-renderöinti ja Brevo-toimitus staging-ympäristössä.
+- [ ] Passivoi NetSuiten Map/Reduce-skriptin 2021 ajastus (`NOTSCHEDULED`), kun Trigger.dev-työnkulku on tuotannossa.
 
 ### [ ] T129 — Paylink-tilauksiin mukaan aina käyttäjän puhelinnumero
 
-**Tausta ja tavoite:** Paylink-tilauksia luotaessa (esim. `netstuite-send-end-redemption-payment-link` / `lib_gbb_paylink_api.js`, keskenkauden lunastukset, `netsuite-paylink-order-tracking`) tilauksen tietoihin on sisällytettävä aina käyttäjän puhelinnumero.
+**Tausta ja nykytila:**
+- Paylink REST API:n tilausmallissa osoiteobjekti (`address`) sisältää kentän `phone` (`docs/PAYLINK_API.md`).
+- Hubissa (`GoByBike/src/services/paylinkService.ts`) puhelinnumero välitetään jo nyt Paylinkille:
+  `phone: order.bikeOwner.phoneNumber || "-"` sekä käsiraha- että lunastustilauksissa.
+- NetSuiten `netstuite-send-end-redemption-payment-link`-repon `lib_gbb_paylink_api.js`:ssä `phone`-kenttää ei kuitenkaan aseteta lainkaan (`address: { firstname, lastname, address, city, postcode, country }`).
+- NetSuiten tietokannassa `customer.phone` on täytettynä noin 76%:lla aktiivisista pyöristä (23 232 / 30 274), mutta puuttuu lähes 7 000 asiakkaalta. Hubissa käyttäjäprofiilissa numero on kattavammin ajan tasalla.
 
-- [ ] Tarkista Paylink API:n vaatimukset ja kenttä puhelinnumerolle tilaus-payloadissa (`lib_gbb_paylink_api.js`).
-- [ ] Selvitä puhelinnumeron lähde NetSuitessa (esim. `customrecord_sta_bike_register` / kontaktitiedot) tai Hubissa.
-- [ ] Päivitä tilauksen luontifunktiot välittämään puhelinnumero Paylinkiin.
-- [ ] Testaa ja todenna tilauksen luonti testitilauksella (varmista, että puhelinnumero tallentuu Paylinkiin oikein eikä tyhjä tai puuttuva numero kaada luontia).
+**Suositus:**
+1. **Välitön korjaus NetSuitessa (`netstuite-send-end-redemption-payment-link`):**
+   - Päivitetään `lib_gbb_paylink_api.js` tukemaan `address.phone`-kenttää.
+   - Päivitetään `gbb_mr_send_end_redemption_paylink.js`:n `readBike`-kysely hakemaan `c.phone AS enduser_phone` ja välittämään se Paylink-tilauksen osoitetietoihin (`phone: bike.enduser_phone || '-'`).
+   - Tämä korjaa puhelinnumeron heti niille asiakkaille, joilla numero on NetSuitessa.
+2. **Kattava ratkaisu osana Trigger.dev- tai Hubi-integraatiota (T127):**
+   - Kun maksupyynnöt orkestroidaan Trigger.devin kautta tai kutsutaan Hubin rajapintaa, puhelinnumero luetaan suoraan Hubin `User.phoneNumber`-kentästä, mikä varmistaa 100% kattavuuden myös silloin kun numero puuttuu NetSuiten customer-tietueelta.
+
+- [ ] Päivitä `lib_gbb_paylink_api.js`: lisää `phone` osoiteobjektiin.
+- [ ] Päivitä `gbb_mr_send_end_redemption_paylink.js`: valitse `c.phone` ja välitä se Paylink-tilaukseen.
+- [ ] Varmista, että Trigger.dev / Hubi -integraatioissa käytetään aina `bikeOwner.phoneNumber`-kenttää.
+- [ ] Testaa Paylink API -kutsu testitilauksella ja todenna puhelinnumero Paylink-käyttöliittymästä/API-vastauksesta.
 
 ---
 
