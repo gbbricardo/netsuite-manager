@@ -61,6 +61,9 @@ arkistoon.
 | T127 | Lunastusmaksupyyntöjen lähetys: vastaanottajan sähköposti haetaan Hubista (tai siirto Trigger.dev:iin) |
 | T128 | Kauppakirjojen lähetys: vastaanottajan sähköposti haetaan Hubista (tai siirto Trigger.dev:iin) |
 | T129 | Paylink-tilauksiin mukaan aina käyttäjän puhelinnumero |
+| T130 | Kauppakirjan omistusoikeuden siirtymispäivä = vuokrakauden päättymistä seuraavan kuun 1. päivä, ei luontipäivä |
+| T131 | Huoltohyvityksen kulutus (ADR 0027) takautuvasti pyörille, joille linkki lähti ennen 17.11.2026 ja kausi ei ole päättynyt |
+| T132 | Paylinkissä poistettu tilaus saa arvon `pl_status = deleted`: tarkistus 5.12. ensimmäisen ajon jälkeen, tarvitaanko CSV-korjausta |
 | V7–V8 | OOMI-vuokrahintojen alihanke |
 | Dok | lokikellon aikaero dokumenteissa |
 
@@ -642,6 +645,47 @@ Ennen CR:ien perumista 1479 olisi ohittanut pyörän (`cr_2_10`) ja 1480 pitäny
 - [ ] Päivitä `gbb_mr_send_end_redemption_paylink.js`: valitse `c.phone` ja välitä se Paylink-tilaukseen.
 - [ ] Varmista, että Trigger.dev / Hubi -integraatioissa käytetään aina `bikeOwner.phoneNumber`-kenttää.
 - [ ] Testaa Paylink API -kutsu testitilauksella ja todenna puhelinnumero Paylink-käyttöliittymästä/API-vastauksesta.
+
+### [ ] T130 — Kauppakirjan omistusoikeuden siirtymispäivä: vuokrakauden päättymistä seuraavan kuun 1. päivä (kehitysehdotus 4.12.2026)
+
+**Ehdotus (käyttäjä 4.12.2026):** kauppakirjaan omistusoikeuden siirtymispäiväksi vuokrakauden päättymistä seuraavan kuun
+1. päivä, ei kauppakirjan luontipäivää.
+
+**Nykytila (päätelty arkistoidusta suunnitelmasta [`archive/netsuite-send-bill-of-sale-pdf-v1.0.md`](archive/netsuite-send-bill-of-sale-pdf-v1.0.md):75, ei todennettu NetSuitesta):**
+skripti 2021 (repo `netsuite-send-bill-of-sale-pdf`) saa `BIKE_OWNERSHIP_STARTS_DATE`:n tallennetun haun kaavakentästä `Today`.
+Sama päivä on PDF:n tiedostonimessä.
+
+- [ ] Todenna nykyinen lähde: tallennetun haun kaava tai skriptin koodi.
+- [ ] Päätä päivän lähde: rekisterin `subsc_end_date` (ADR 0010: keskenkauden lunastuksessakin totuus) + 1 kk:n 1. päivä. Tarkista OOMI-pyörät (ADR 0009) ja keskenkauden lunastus erikseen.
+- [ ] Toteutus siellä, missä kauppakirjat silloin lähtevät: skripti 2021 tai T128:n Trigger.dev-työnkulku. Älä tee kahdesti.
+- [ ] Tiedostonimi seuraa samaa päivää (tai päätetään erikseen).
+
+**Valmis kun** uusi kauppakirja näyttää siirtymispäiväksi päättymistä seuraavan kuun 1. päivän vähintään kolmella pyörällä,
+joista yksi keskenkauden lunastus.
+
+### [ ] T131 — Huoltohyvityksen kulutus takautuvasti: linkki lähetetty ennen 17.11.2026, vuokrakausi ei ole päättynyt (kehitysehdotus 4.12.2026)
+
+**Tausta:** [ADR 0027](docs/adr/0027-huoltohyvityksen-kaytto-lunastusmaksupyynnossa.md) (T111 B tuotannossa 17.11.2026): 1479
+kuluttaa linkin lähetyksessä käytetyn huoltohyvityksen `custrecord_sta_maintenance_sum`-kentästä ja kirjoittaa
+`custrecord_gbb_eredem_payable_net`-kentän. Ennen 17.11. lähetetyillä linkeillä kumpaakaan ei tehty, joten Hubi näyttää yhä
+käyttämättömän huoltobudjetin, joka on jo vähennetty lunastushinnasta: sama budjetti voidaan käyttää kahdesti. Ehdotus
+(käyttäjä 4.12.2026): korjataan takautuvasti ne sopimukset, joiden vuokrakausi ei ole vielä päättynyt.
+
+- [ ] Kysely: `custrecord_gbb_eredem_link_sent = T`, `eredem_payable_net` tyhjä, `subsc_end_date` tulevaisuudessa, huoltosumma < 0. Lukumäärä tähän.
+- [ ] Päätä käytetyn hyvityksen lähde: linkin Paylink-tilauksen hyvitys lähetyshetkellä vai uudelleenlaskenta nykyisestä huoltosummasta (budjettia on voitu käyttää huoltoon linkin jälkeen). Päätä myös maksetut/peruutetut tilaukset.
+- [ ] Päätä tapa 3 ja 4, OOMI (ADR 0027 k. 3: eivät kuluta) ja positiivisen summan porraskorotus (k. 4), joka voi laukaista Staria-hookin pidennykset (T112).
+- [ ] Ajo: huoltosumma += käytetty, `eredem_payable_net` = loppulunastushinta − käytetty, CSV tai kertaskripti. Kuukausiajon ulkopuolella; tarkista `ri_update`-vaikutus.
+- [ ] Ajon jälkeen: 1437/1480 lukevat `eredem_payable_net`:n, jälkiveloituskuukaudet eivät muutu otannassa; Hubi näyttää budjetin 0 tai ylijäämän.
+
+**Valmis kun** kyselyn joukko on tyhjä (tai poikkeukset kirjattu tähän) ja otanta täsmää 1479:n lokin `hyvitys`-arvoon.
+
+### [ ] T132 — Paylinkissä poistettu tilaus: `custrecord_pl_status = 'deleted'`, tarkistus ensimmäisen ajon jälkeen, **5.12.2026** (paylink-order-tracking)
+
+**Tehty 4.12.:** PR #1 (`8139d01`) on yhdistetty, ja `paylink_order_sync.ss2.js` on ladattu File Cabinetiin. Tiedoston id on 298728, koko 24 576 tavua, mikä vastaa paikallista CRLF-kopiota. Muutos: kun tilaus palauttaa 404, sama `submitFields` kirjoittaa tilan 7 lisäksi kenttään `custrecord_pl_status` arvon `deleted`. Takautuva korjaus tehtiin CSV-tuonnilla 250 tietueelle. Tuonnin jälkeen kysely näytti: tila 7 = 250 × `deleted`, tila 6 = 1790 × `pending`.
+
+- [ ] **5.12., synkronointiajon jälkeen:** `SELECT custrecord_pl_ns_status, custrecord_pl_status, COUNT(*) FROM customrecord_payment_requests WHERE custrecord_pl_ns_status IN (6,7) GROUP BY custrecord_pl_ns_status, custrecord_pl_status`.
+  Odotettu tulos on, että tila 7 on vain `deleted`. Todennäköisesti CSV-korjausta ei tarvita: vanha koodi ei ehtinyt ajaa tuonnin ja latauksen välillä. Jos tilassa 7 on yhä `pending`-rivejä, ne syntyivät ennen latausta, ja ne korjataan samalla CSV-tuonnilla (`Internal ID,custrecord_pl_status`).
+- [ ] Jos tila 7 -rivejä tuli ajossa lisää: tarkista, että niillä on `deleted`. Tarkista myös `scriptnote`-lokista, että ajo meni läpi ilman virheitä `Vanished order check failed`.
 
 ---
 
