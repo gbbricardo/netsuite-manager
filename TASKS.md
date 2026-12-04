@@ -62,7 +62,8 @@ arkistoon.
 | T128 | Kauppakirjojen lähetys: vastaanottajan sähköposti haetaan Hubista (tai siirto Trigger.dev:iin) |
 | T129 | Paylink-tilauksiin mukaan aina käyttäjän puhelinnumero |
 | T130 | Kauppakirjan omistusoikeuden siirtymispäivä = vuokrakauden päättymistä seuraavan kuun 1. päivä, ei luontipäivä |
-| T131 | Huoltohyvityksen kulutus (ADR 0027) takautuvasti pyörille, joille linkki lähti ennen 17.11.2026 ja kausi ei ole päättynyt |
+| T131 | Huoltohyvityksen kulutus (ADR 0027) takautuvasti: importti tehty ja todennettu 4.12. (96 riviä); jäljellä 1437/1480- ja Hubi-otanta |
+| T133 | T131:n yksittäistapaukset R5 (7 pyörää, erillinen istunto) |
 | T132 | Paylinkissä poistettu tilaus saa arvon `pl_status = deleted`: tarkistus 5.12. ensimmäisen ajon jälkeen, tarvitaanko CSV-korjausta |
 | V7–V8 | OOMI-vuokrahintojen alihanke |
 | Dok | lokikellon aikaero dokumenteissa |
@@ -671,13 +672,51 @@ kuluttaa linkin lähetyksessä käytetyn huoltohyvityksen `custrecord_sta_mainte
 käyttämättömän huoltobudjetin, joka on jo vähennetty lunastushinnasta: sama budjetti voidaan käyttää kahdesti. Ehdotus
 (käyttäjä 4.12.2026): korjataan takautuvasti ne sopimukset, joiden vuokrakausi ei ole vielä päättynyt.
 
-- [ ] Kysely: `custrecord_gbb_eredem_link_sent = T`, `eredem_payable_net` tyhjä, `subsc_end_date` tulevaisuudessa, huoltosumma < 0. Lukumäärä tähän.
-- [ ] Päätä käytetyn hyvityksen lähde: linkin Paylink-tilauksen hyvitys lähetyshetkellä vai uudelleenlaskenta nykyisestä huoltosummasta (budjettia on voitu käyttää huoltoon linkin jälkeen). Päätä myös maksetut/peruutetut tilaukset.
-- [ ] Päätä tapa 3 ja 4, OOMI (ADR 0027 k. 3: eivät kuluta) ja positiivisen summan porraskorotus (k. 4), joka voi laukaista Staria-hookin pidennykset (T112).
-- [ ] Ajo: huoltosumma += käytetty, `eredem_payable_net` = loppulunastushinta − käytetty, CSV tai kertaskripti. Kuukausiajon ulkopuolella; tarkista `ri_update`-vaikutus.
-- [ ] Ajon jälkeen: 1437/1480 lukevat `eredem_payable_net`:n, jälkiveloituskuukaudet eivät muutu otannassa; Hubi näyttää budjetin 0 tai ylijäämän.
+**Tarkistus 4.12.2026 (agentti, vain luku; aineisto `imports/2026-12-04-t131-huoltohyvitys-takautuva/`):** perusjoukko
+(`link_sent = T`, `eredem_payable_net` tyhjä, `subsc_end_date >= 4.12.2026`) = 2 213 pyörää. Niistä 1 986:lla huoltosumma 0
+ja 786:n linkki lähti 18.11. jälkeen (1479 hoiti jo). **Rajaus "huoltosumma < 0" oli väärä:** kaksoiskäyttö syntyy pääosin
+positiivisen summan käyttämättömästä porrasosuudesta (korjaus nostaa summan porraan ylärajaan). Päätettäviä 205, ryhmät R1–R5
+(`03-paatettavat.csv`, sarakkeet A = hyvitys lähetyshetkellä, B = laskettu nykyisestä huoltosummasta, C = ei kirjoitusta).
+Lähetyshetken hyvitys on pääosin päätelty Paylink-rivistä (1479:n loki alkaa 4.11. aamusta); R1:ssä A = B kaikilla 62:lla.
 
-**Valmis kun** kyselyn joukko on tyhjä (tai poikkeukset kirjattu tähän) ja otanta täsmää 1479:n lokin `hyvitys`-arvoon.
+**Päätökset (käyttäjä 4.12.2026):** avoin tilaus = `custrecord_pl_ns_status = 6` (*Pending payment*).
+- **R1 (62):** ajetaan CSV-importilla, jossa UE-skriptit eivät käynnisty (Staria-hookin riski, T112).
+- **R2 (85, maksettu):** kulutetaan vain avoimelta tilaukselta → kaikki 85 ovat Completed, ei kirjoitusta.
+- **R3 (47, jälkiveloitus-CR / tapa 2):** kulutetaan vain avoimelta tilaukselta → 34 riviä. Arvo B, koska A sisältää
+  jälkiveloituskuukausien kattavuuden (noin 64 € netto / kk), joka ei ole huoltohyvitystä (ADR 0012).
+- **R4 (4, OOMI):** väliaikaissääntö 26.10.–11.11. kulutti OOMI-linkeissä. Avoin tilaus vain B044713 (loki 9.11.: hyvitys
+  97,21, rivi 4,66 brutto) → huoltosumma 0,00, `payable_net` 3,71. Muut kolme Completed, ei kirjoitusta.
+- **R5 (7):** T133.
+
+- [x] Importti tehty 4.12.2026 (käyttäjä, UE-skriptit pois): `01-testirivi.csv` klo 15:34, `02-loput.csv` klo 15:36.
+  Todennettu SuiteQL:llä: kaikki 96 pyörää = tiedoston huoltosumma ja `eredem_payable_net` (0 poikkeamaa), ja yhdellekään
+  ei syntynyt uusia sopimusrivejä eikä tapahtumia (`custbody_sta_bike_id`) vuorokauden aikana: Staria-hook ei lauennut.
+- [x] Ennen importtia tilaukset tarkistettu 4.12.2026: Paylink-export 1.9.–31.12. (sisältää vain maksetut) + SuiteQL
+  `customrecord_payment_requests` (synk 3.12. 23:40 lokiaikaa). B021806 (tilaus 362931) maksettu 4.12. → poistettu importista.
+  Muut 96 ovat NetSuitessa tilassa 6, eivät exportissa maksettuina. Huom.: B003047:llä toinenkin avoin tilaus (340722);
+  R3-tilausten summat ovat 80 € brutto per jälkiveloituskuukausi linkkiriviä pienemmät (1.12. hyvitysrivit), ei vaikuta kulutukseen.
+- [ ] Importin jälkeen: ei uusia pidennysrivejä eikä IC-laskuja importoiduille pyörille; 1437/1480 lukevat `eredem_payable_net`:n
+  ja jälkiveloituskuukaudet eivät muutu otannassa; Hubi näyttää budjetin 0 tai ylijäämän (otanta 3 pyörää).
+
+**Valmis kun** importin 96 riviä ovat NetSuitessa, yllä olevat tarkistukset menevät läpi ja T133 on avattu.
+
+### [ ] T133 — T131:n yksittäistapaukset R5 (7 pyörää, erillinen istunto)
+
+T131:n tarkistuksen ryhmä R5 (`imports/2026-12-04-t131-huoltohyvitys-takautuva/03-paatettavat.csv`, `paatosryhma` R5).
+Jokainen käydään läpi pyörä kerrallaan: lue tilauksen notes ja raaka-JSON ennen luokittelua.
+
+| Pyörä | Tilauksen NS-tila | Havainto (agentti 4.12.) |
+|---|---|---|
+| B004234 | 3 Completed | Käsin luotu linkki 31.7. ennen 1479:ää, hyvitys eroaa |
+| B011005 | 3 Completed | Käsin luotu linkki 31.8., rivi ei täsmää hintaan millään sentillä |
+| B028345 | 6 Pending payment | Done tyypin 2 CR ja kaksi tilausta, toinen tehty käsin (notesissa GBB:n työntekijän sähköposti), rekisteri Redeemed |
+| B030361 | 7 Payment cancelled | Linkkirivi tasan 80,00 € brutto hinnan alle, loput 7,33 € huoltoa |
+| B031836 | 7 Payment cancelled | Ei eritelty |
+| B031964 | ei tilausta | `link_sent = T`, mutta Paylink-tilausta ei ole (sama havainto 1.12. hyvitystyökalun ajosta) |
+| B035216 | 3 Completed | Ei eritelty |
+
+- [ ] Päätä jokaiselle: kulutus (arvo A tai B), ei kirjoitusta tai muu korjaus (esim. `link_sent` pois B031964:ltä).
+- [ ] Tee päätetyt kirjoitukset samalla tavalla kuin T131 (CSV, UE-skriptit pois).
 
 ### [ ] T132 — Paylinkissä poistettu tilaus: `custrecord_pl_status = 'deleted'`, tarkistus ensimmäisen ajon jälkeen, **5.12.2026** (paylink-order-tracking)
 
