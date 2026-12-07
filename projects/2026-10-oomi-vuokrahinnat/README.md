@@ -4,7 +4,7 @@ Korjaa OOMI-pyörät, joiden sopimusrivin kuukausivuokra (item 30 *Vuokra - Rent
 `custrecord_sta_init_subs_rent_fee`:stä, sekä syys- ja lokakuun kuukausiraportoinnin (RI) väärät hinnat.
 Tehtävät: [`TASKS.md`](TASKS.md). Alkuperäinen havainto: [`findings/2026-10-01-oomi-init-subs-rent-fee-vs-sopimusrivi.md`](../../findings/2026-10-01-oomi-init-subs-rent-fee-vs-sopimusrivi.md).
 
-## Syy (käyttäjän selvitys 1.10.2026, ei vielä todennettu lähteestä)
+## Syy (käyttäjän selvitys 1.10.2026, todennettu Fleet-raporteista 4.12.2026, ks. TASKS V7)
 
 Alkuperäiset Fleet-raportit raportoivat sopimukset kahdesti niin, että peruutetun sopimuksen vuokrasumma
 poikkesi aktiiviseksi jääneen sopimuksen summasta. Aktiiviselle riville jäi väärä summa. Virhe koskee

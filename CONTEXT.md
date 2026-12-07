@@ -178,6 +178,15 @@ Pyörän sopimuskauden aikana kertynyt huoltojen arvo verottomana. Voi olla noll
 Huoltobudjetin kuukausiportaat. Jokaisella portaalla on yläraja. Pyörän huoltoporras on pienin
 porras, jonka yläraja kattaa huoltosumman.
 
+### Huoltopidennys
+
+Vuokrakuukaudet, jotka lisätään sopimuksen loppuun huoltoportaan perusteella. Huoltopidennys kasvaa
+vain yhteen suuntaan: kun huoltosumma laskee, jo lisätyt kuukaudet jäävät. Tehdyt huoltopidennykset
+luetaan pyörän voimassa olevista pidennysriveistä, joten siirto tai korjaus ei saa poistaa eikä
+lyhentää niitä; muuten sama pidennys lisätään uudelleen.
+
+_Vältä_: pidennys yksinään (sekoittuu jälkiveloituksen pidennykseen)
+
 ### Huoltohyvitys
 
 Käyttämätön huoltobudjetti, joka vähennetään loppulunastushinnasta: huoltoportaan yläraja miinus

@@ -4,7 +4,7 @@
 > **Historiaa, ei avoimia tehtäviä.** Avoimet tehtävät ovat [`TASKS.md`](../TASKS.md):ssä. Tähän on siirretty
 > 9.11.2026 kaikki `[x]`-tehtävät ja päättyneet lokiosiot (tilannekatsaus 9.10., kuukausiajo 1.11.,
 > päätökset P1–P3, 28.09. pyöräkohtaiset päätökset) sellaisinaan, alkuperäisessä järjestyksessä.
-> Kaksi asiaa on **kopioitu** (ei vain siirretty): B046508 ja V7–V8 ovat yhä avoinna TASKS.md:ssä.
+> Kaksi asiaa **kopioitiin** (ei vain siirretty): B046508 ja V7–V8, molemmat suljettu 4.12.2026 (ks. alla).
 > T73:n SR2-lokiote **ei** ole täällä, koska se kuuluu avoimen T73:n alle TASKS.md:ssä. Tehtävien "valmis"-tila on kirjauksen hetken tila: tarkista
 > NetSuitesta, ennen kuin nojaat siihen. Rivit, joissa lukee "T61 ajo 10.11." tms., ovat ajan tasalla vain 9.10.
 
@@ -12,6 +12,9 @@
 
 | ID | Otsikko |
 |---|---|
+| T70 | monthly-reportingin sääntödokumentit: ensisijainen lähde on netsuite-manager — **korvattu 4.12.2026: `docs/rules` pysyy monthly-reportingin kehityskanavana, merkintää ei lisätä; jatko T134** |
+| V7–V8 | OOMI-vuokrahintojen alihanke: juurisyy ja pienet siivottavat — **suljettu 4.12.2026: Fleet-raporttien tuplarivi todennettu, ryhmä A 206/206; alihanke valmis (V1–V9)** |
+| B046508 | Lunastushinta 0 — onko hinta oikeasti 0 vai puuttuuko se — **suljettu 4.12.2026: hinta 0 on sopimuksen mukainen, tapa 4 oikein** |
 | T111 | Huoltohyvitys käytetään lunastuksessa, Hyvitys-rivi Paylinkissä (ADR 0027) — **valmis 2.12.2026 (PR:t #8–#11, ext #3, rss2 #6, manager #4)** |
 | T109 | Maksulinkki 1479: OOMI-pyörän huoltohyvitys aina 0 (ADR 0026) — **tehty 11.11.2026 (PR #4, ladattu File Cabinetiin)** |
 | T51 | Lunastusten raportointiskriptin määrittely — **päätetty 10.11.2026: raportointi on netsuite-reporting-työkalu, erillistä raporttia ei tehdä (toteutus T100, T69, T106)** |
@@ -3154,7 +3157,12 @@ todennettu NetSuitessa 28.09., syyt ovat päätelmiä ellei toisin sanota.
 - [x] **B029420** — *päätetty 22.10.2026: laskuja ei hyvitetä, ellei asiakas pyydä.* Pyörä on päättynyt tavalla 2 (status 2, `subsc_end_date` 31.10.2026, IC 31.10.2026). — maksetut tyypin 7 laskut 185,20 € netto ≥ lunastushinta 110 €, päättyy 30.09.
   Päättyykö lunastettuna (tapa 2)?
 - [x] **B031624** — *korjaantunut 9.10.2026: maksu tuli 1.10., status 2 / tapa 1.* — 185,20 € ≥ 100 €, päättyy 31.10.2026. Sama kysymys.
-- [ ] **B046508** — lunastushinta 0, ehto täyttyy tyhjänä. Onko hinta oikeasti 0 vai puuttuuko se?
+- [x] **B046508** — *suljettu 4.12.2026: hinta 0 on aito.* — lunastushinta 0, ehto täyttyy tyhjänä. Onko hinta oikeasti 0 vai puuttuuko se?
+  Sopimuksen lunastushintataulukko (käyttäjä, kuvakaappaus 4.12.): "0kk: 0". Todennettu SuiteQL:llä 4.12.: status Redeemed, tapa 4
+  (`redemption_down_payment`), `settled_at`/`decided_at` 1.10.2026, `paid_at` tyhjä (oikein), `end_redemption_price` 0; CR:t vain 6513 ja 6972
+  (jälkiveloitus 9 ja 10/2026, Done); sopimusrivit 79302/79303 Closed ja passiiviset 31.8.2026; Storian laskut INVGBF1043392 ja 1043523
+  (2 × 120 €) Paid In Full, ei purettu (T33:n päätös 9.10.); ei Paylink-tilausta; RI-rivit Active 1.10. ja 1.11., ei joulukuun riviä.
+  Jälkiveloituskuukaudet raportoitiin kuukauden viiveellä (T115:n kuvio), lukumäärä täsmää laskutukseen (2 = 2).
 
 **Status tyhjä, sopimus alkanut**
 
@@ -3178,7 +3186,7 @@ todennettu NetSuitessa 28.09., syyt ovat päätelmiä ellei toisin sanota.
   asetettu = ei pidennystä, hinta 0 = ei pidennystä, ja kattavuus M1. Lähtökohta: [käsittelyloki](findings/2026-10-02-maksulinkki-kasittelyloki.md)
   R5–R6 ja B046508 (ainoa nykyinen tapaus).
 
-- **[9.10.2026: V1–V6 tehty (käyttäjä vahvisti korjatut syys- ja lokakuun palkka-CSV:t). V7–V8 ovat auki]** **Alihanke: OOMI-vuokrahintojen korjaus** (aloitettu 1.10.2026, [`projects/2026-10-oomi-vuokrahinnat/`](projects/2026-10-oomi-vuokrahinnat/README.md)).
+- **[4.12.2026: valmis. V7 juurisyy todennettu Fleet-raporteista ja ryhmä A 206/206 SuiteQL:llä; V8 B039531/B043001 eivät kuulu tähän (CR:t 5997 ja 6840). Tulokset alihankkeen TASKS.md:ssä.]** **[9.10.2026: V1–V6 tehty (käyttäjä vahvisti korjatut syys- ja lokakuun palkka-CSV:t). V7–V8 ovat auki]** **Alihanke: OOMI-vuokrahintojen korjaus** (aloitettu 1.10.2026, [`projects/2026-10-oomi-vuokrahinnat/`](projects/2026-10-oomi-vuokrahinnat/README.md)).
   46 pyörän sopimusrivien hinnat väärin (Fleet tuplaraportoi sopimukset), syys- ja lokakuun RI-rivit väärillä hinnoilla,
   osavuokrat laskettava. Tehtävät V1–V8 alihankkeen omassa TASKS.md:ssä. **Kiire: V6 ennen lokakuun palkka-CSV:tä.**
 - ~~**D1** (taloustiimi): IC-päivä IC-myymättömille lunastetuille pyörille?~~ **Ratkaistu 6.10.2026
@@ -3228,3 +3236,11 @@ Vaatimukset tähän mennessä: (1) Active, ei OOMI, sopimus päättynyt, ei link
 > **9.10.2026, grilling-istunto:** T51 laajennettu kaikille toimialueille (poikkeamaraportointi). Sisältö on kanavasta riippumaton,
 > ja sama sisältö toimii sekä cf-gbb-tools-näkymänä että sähköpostina (korvaa 9.10. aamun linjauksen *ei sähköpostia*). Raportti
 > vain ilmoittaa, ei korjaa. Ei omistajia. Periaatteet P1–P14 ja tarkistusluettelon luonnos: `docs/poikkeamaraportointi-vaatimukset.md`.
+
+### [x] T70 — monthly-reportingin sääntödokumentit: ensisijainen lähde on netsuite-manager — **korvattu 4.12.2026**
+
+Alkuperäinen tehtävä (26.10.2026, ADR 0020): lisää `netsuite-monthly-reporting/docs/rules/`-dokumenttien alkuun merkintä *kehityksen aikainen
+dokumentti, ensisijainen lähde on netsuite-manager*. **Ei tehty.** Lähtöoletus oli väärä: dokumentteja ylläpidetään koodin mukana (repon
+`rule-doc-sync`-agentti, viimeisin kirjaus T115 2.12.2026). Päätös grill-me-istunnossa 4.12.2026 (käyttäjä): `docs/rules` pysyy repon
+kehityskanavana, ja jokainen tästä projektista suunniteltu sääntömuutos ja sen testitulos kirjataan sinne. ADR 0020:n Konteksti ja Seuraukset
+korjattu samana päivänä, k. 1 ennallaan. Työnkulun tuki: TASKS T134.

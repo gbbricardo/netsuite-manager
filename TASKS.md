@@ -25,8 +25,11 @@ arkistoon.
 | T97 | kertatäydennys: 477 pyörää (tyyppi 1) + 16 pyörää (tyyppi 6) |
 | T100 | Warning-rivien ennakointi netsuite-reporting-välilehdelle (RI3, RI4, SR3) |
 | T101 | Todenna Serres-siirtopaketin hintakorjaus tuotannossa |
-| T70 | monthly-reportingin sääntödokumentit: ensisijainen lähde on netsuite-manager (erillinen istunto) |
-| T71 | 2A-paketin konsernisiirto ei passivoi korvattuja rivejä (cr-scripts, erillinen istunto) |
+| T134 | `sibling-change.js`: monthly-reportingin `docs/rules`-kirjaus (Pyyntö → Tehty → Testattu), korvaa T70:n |
+| T71 | Konsernisiirron klooni päättyy lähderivin loppuun, vartija molempiin siirtokäsittelijöihin (cr-scripts, päätetty 4.12., odottaa määrittelyä) |
+| T135 | SR2-tuplat 16 pyörällä (konsernisiirrot 30.10.–30.11.): korjaus käsin, ensimmäinen ennen huhtikuun 2027 laskutusta |
+| T136 | 701 ei laskuta 4.12. aktivoituja tilan 2 pidennysrivejä (tarkista seuraavan 701-ajon jälkeen) |
+| T137 | Aktiivisen tilan 2 tulevaisuuden rivin lukijat: `findLeaseFee`, ADR 0022 -tarkistukset ja muut |
 | T73 | SR2 käsin jokaisen siirto- tai pakettiCR-ajon jälkeen (kunnes T71 on tuotannossa) |
 | T75 | cr-scripts: jälkiveloitus vain aktiivisista riveistä, hinnat sentin tarkkuudella (erillinen istunto) |
 | T76 | 23.9. ylihyvitysten lisäveloitus (taloustiimi) |
@@ -45,7 +48,6 @@ arkistoon.
 | T114 | B036718 (Erik Halttunen): sopimusrivit ja rekisteri tehty käsin 23.11., taloustiimi tekee IC-ketjun ja FAM-erän; sen jälkeen tarkistukset, **ennen 1.12. kuukausiajoa** |
 | T83 | cf-gbb-tools: "Huoltohyvitys lunastushinnasta" -kenttä pyörärekisterityökaluun (erillinen istunto, ei takarajaa) |
 | T84 | B033466: varkauden lunastus peruttu (pyörä löytyi), seurantapisteet 29.10.–1.11. |
-| B046508 | lunastushinta 0 — onko hinta oikeasti 0 vai puuttuuko se |
 | T115 | Raportointipäivä käsittelykuukaudesta (ADR 0028): tuotannossa 3.12., **todennus 1.1.2027 ajon jälkeen** (H8) |
 | T116 | Tyypin 9 CR ilman tyypin 13 alustus-CR:ää → Warning-rivi (lähde selvittämättä), **ennen 1.1.2027** |
 | T117 | `cr_pause_plan.js:151`: OOMI-tauko-CR menee Erroriin, kun sopimus päättyy kuun keskellä (cr-scripts), **ennen 1.1.2027** |
@@ -65,7 +67,6 @@ arkistoon.
 | T131 | Huoltohyvityksen kulutus (ADR 0027) takautuvasti: importti tehty ja todennettu 4.12. (96 riviä); jäljellä 1437/1480- ja Hubi-otanta |
 | T133 | T131:n yksittäistapaukset R5 (7 pyörää, erillinen istunto) |
 | T132 | Paylinkissä poistettu tilaus saa arvon `pl_status = deleted`: tarkistus 5.12. ensimmäisen ajon jälkeen, tarvitaanko CSV-korjausta |
-| V7–V8 | OOMI-vuokrahintojen alihanke |
 | Dok | lokikellon aikaero dokumenteissa |
 
 ---
@@ -292,24 +293,92 @@ kuvatulla rajauksella, ja työnantajatason yhteenveto näkyy. **Tavoite: ennen 1
 
 **Valmis kun** skriptin muutos on todennettu NetSuitessa oikealla datalla.
 
-### [ ] T70 — monthly-reportingin sääntödokumentit: ensisijainen lähde on netsuite-manager (erillinen istunto)
+### [ ] T134 — `sibling-change.js`: sääntödokumenttien neliportainen kirjaus sisarrepoon (netsuite-manager, aliagentti erillisellä luvalla)
 
-ADR 0020 k. 1 (23.10.2026): `netsuite-monthly-reporting/docs/rules/` (`RIVISAANNOT.md`, `TULOSTUSSAANNOT.md`, `DUPLIKAATTISAANNOT.md`,
-`WARNING_RESOLUTION_PLAYBOOK.md`) kirjoitettiin kehitystä varten. Lisää jokaisen alkuun merkintä: *kehityksen aikainen dokumentti, ensisijainen
-lähde on netsuite-manager (ADR 0020 ym.)*, ettei kukaan päivitä niitä luullen niitä ajantasaisiksi. Tehdään monthly-reporting-istunnossa.
-**Valmis kun** merkintä on kaikissa neljässä ja commitoitu.
+Päätetty grill-me-istunnossa 4.12.2026, korvaa T70:n; riippumaton tarkastus (Fable) 4.12. **`netsuite-monthly-reporting/docs/rules/` on repon
+kehityskanava:** jokainen tästä projektista suunniteltu sääntömuutos ja sen testitulos kirjataan sinne. Sisarrepoon ei tule uutta agenttitiedostoa:
+prosessi on jo kirjattu sääntödokumenttien *Miten käytät* -osioon ja `rule-doc-sync.md`:hen. ADR 0020 k. 1 pysyy (ADR on tavoitetila, tämän
+repon tarkistukset eivät viittaa `docs/rules`:iin).
+
+**Hyväksymiskriteerit:**
+1. **Laukaisin:** `<repo>/.claude/agents/rule-doc-sync.md` on olemassa. Työnkulun agentti ei lataa sisarrepon agenttitiedostoa agentiksi, joten
+   polut kirjoitetaan kehotteisiin: dokumentaatioagentti (ensimmäinen ja korjauskierros) noudattaa `docs/rules`-dokumenttien *Miten käytät* -ohjetta,
+   tarkastaja lukee `rule-doc-sync.md`:n ja saa `diffCmd`:n. `docs/rules` ei ole `staleCandidates`-ehdokas.
+2. **Vaihe 1 Pyyntö:** `args.ruleRequest` suomeksi säännöittäin, käyttäjän sanoin. Kirjoitetaan valmistelun jälkeen ennen Develop-vaihetta ja
+   commitoidaan omana committinaan; kehittäjä ja tarkastaja näkevät sen. Puuttuva arvo → ajo pysähtyy valmistelussa.
+   `"ei sääntömuutosta: <syy>"` → ei Pyyntö-committia; `rule-doc-sync` tarkistaa diffistä, ettei sääntö muutu, ja löydös estää hyväksynnän.
+3. **Vaihe 2 Tehty (`change`):** tiedosto/funktio/päivä; Tila `Odottaa testausta (<tehtävä>; edellinen tila: <vanha>)`; pakollinen testisuunnitelma
+   H1, H2, … (mitä, millä kyselyllä tai lokilla, mihin päivään); ennuste luvuin `args.prediction` (pääsessio SuiteQL:llä ennen ajoa) tai kirjattu syy,
+   miksi ei mitattavissa. Selitys ihmiselle koskematta. Muu dokumentaatio (README, CLAUDE.md, docs/) päivitetään kuten ennenkin.
+4. `rule-doc-sync`:n liiketoimintaa odottavat rivit ovat vakavuudeltaan `note` eivätkä estä hyväksyntää `change`-tilassa.
+5. **Vaihe 3–4, `mode: "tested"`:** `args.tested` = lista (sääntö / Pyyntö-rivin päivä / H-tunnus, tulos läpi tai ei läpi, todiste);
+   `args.approver` pakollinen, puuttuva → pysähtyy. Versionhallinta-agentti haarauttaa masterista syncin jälkeen ja tarkistaa, että rivit ovat masterissa
+   ja ladatut tiedostot = master (sisältödiff, ei koko). Testattu-soluun erikseen *"<pvm> todennettu: <todiste> (pääsessio)"* ja *"hyväksyjä: <nimi> <pvm>"*.
+   Läpi eikä rivillä tai säännöllä ole muita avoimia → Selitys uusiksi ja Tila palaa tallennettuun aiempaan arvoon; avoimia jäljellä → Tila ennallaan.
+   Ei läpi → uusi rivi, Tila `Odottaa korjausta`, Selitys ennallaan. Tarkastaja saa myös alkuperäisen koodi-PR:n diffin. PR merkitään
+   *"vain dokumentaatio, ei File Cabinet -latausta"*.
+6. **Rinnakkaiset PR:t:** molemmissa tiloissa valmistelu tarkistaa `gh pr list` ja PR:ien tiedostot; avoin PR samaan sääntödokumenttiin → pysähtyy ja nimeää PR:n.
+7. `WARNING_RESOLUTION_PLAYBOOK.md` on neliportaisen prosessin ulkopuolella (ei Muutoshistoriaa); päivitetään kuten muu dokumentaatio.
+
+**Ei tässä:** ADR-muutoksen yhteydessä ei tarkisteta ADR:ään viittaavia sääntörivejä (tarkastajan kohta 9, matala prioriteetti).
+**Valmis kun** muutos on yhdistetty ja ensimmäinen monthly-reportingin `change`- ja `tested`-ajo on tehty sen kautta.
 
 ---
 
 ## Sopimusrivit ja CR-käsittely
 
-### [ ] T71 — 2A-paketin konsernisiirto ei passivoi korvattuja rivejä (cr-scripts, erillinen istunto)
+### [ ] T71 — Konsernisiirron klooni päättyy lähderivin loppuun (cr-scripts)
 
-Konsernisiirto (tyyppi 9 tyypin 13 kautta) kloonaa jäljellä olevan kauden ja jättää tulevaisuudessa alkavan pidennysrivin tai OOMI-osarivin
-aktiiviseksi. 15 pyörää 14.8.–26.10.2026, viimeisimmät 6 tänään klo 10:02. Toteuta ADR 0021 k. 11: jokainen jäljellä oleva kuukausi katetaan
-täsmälleen kerran samalla hinnalla, korvatut rivit passivoidaan, ja OOMI:n viimeisen kuun osarivi jää. Selvitä ensin, miksi idea-03:n
-pidennystietoisuus ei toimi 2A-paketin kautta. **Kaksi tyypin 13 CR:ää on Error-tilassa:** älä käsittele niitä uudelleen ennen korjausta, tai aja SR2 heti perään.
+Konsernisiirto (tyyppi 9, myös tyypin 13 kautta) päättää tavallisen rivin kloonin CR:n `end_date`:en (`handler_konserni.js:87`), joka on
+pyörän rivien suurin loppu pidennys mukaan lukien. Klooni kattaa siksi myös uudelle sopimukselle siirretyn pidennys- tai OOMI-osarivin kuukaudet.
+**Päätetty 4.12.2026** (grill-with-docs, ADR 0021 k. 11 muutettu): siirto ei koskaan passivoi eikä lyhennä huoltopidennystä, koska Staria-hook
+laskee tehdyt pidennykset aktiivisista pidennysriveistä. Toteutus, vaihtoehto 2 (ei yhteistä funktiota):
+- `handler_konserni.js:87`: tavallisen rivin klooni päättyy lähderivin omaan loppuun (`row.current_end_date`), kuten `handler_siirto_ta.js:95-96` 9.7.2026 alkaen.
+- Kumpaankin käsittelijään vartija (ADR 0021 k. 4): ei kloonia, jos lähderivi päättyy ennen CR:n `start_date`a.
+
+**PR auki 7.12.2026:** [cr-scripts #17](https://github.com/GobybikeFinland/netsuite-subscrption-cr-scripts/pull/17) (commit 534273d, `npm test` 106/106,
+koodikatselmointi hyväksyi 1. kierroksella). Mergetty ja synkattu 7.12. (`main` 08140f6). **File Cabinetissa 7.12.:** `handler_konserni.js` (id 182685)
+13 239 t ja `handler_siirto_ta.js` (182281) 15 243 t, täsmälleen 08140f6:n CRLF-koot (vanhat 12 568 / 14 801); koko todentaa, sisältöä ei diffattu.
+Jäljellä: SR2 ensimmäisen tyypin 9/13 ajon jälkeen. **Kaksi tyypin 13 CR:ää on Error-tilassa:** älä käsittele niitä uudelleen ennen korjausta, tai aja SR2 heti perään.
+**4.12.2026 datakorjaus:** 26.10. käsin korjattujen 12 pyörän passivoidut pidennysrivit (24 riviä) aktivoitu CSV-importilla: `isinactive` = F, rivitila
+jää 2, joten klooni laskuttaa ja hook näkee pidennyksen. Todennettu SuiteQL:llä 4.12.: 24/24 F, tila 2. Laskutuksen todennus T136, muut lukijat T137.
 **Valmis kun** korjaus on tuotannossa ja ensimmäisen 2A-paketin jälkeen SR2 palauttaa 0.
+
+### [ ] T135 — SR2-tuplat 16 pyörällä: korjaa käsin ennen päällekkäisen kuun laskutusta, **ennen 31.3.2027**
+
+SR2 4.12.2026: 18 pyörää (36 riviparia, item 30 ja 31, kaikki Active, rivitila 1 molemmilla). B003331 ja B029344 korjattu käsin 4.12.
+(kloonit 116798/9 ja 116699/700 passiivisia, rivitila 2; todennettu SuiteQL:llä); niiden tammikuu 2027 oli jo laskutettu kahdesti (~181,84 € netto),
+hyvitys taloustiimillä. Jäljellä 16, kaikki konsernisiirroista 30.10.–30.11. (`custrecord_sta_ca_parent_agreement`):
+
+| Tupla alkaa | Pyörät (sopimus) |
+|---|---|
+| 1.5.2027 | B044317 (5479) |
+| 1.6.–1.12.2027 | B044089, B044086, B044113, B044111 (5483); B033712, B034017 (2659); B017791 (5486) |
+| 2028 | B044116, B044117, B044112, B044115, B044119, B044118 (5483); B044307 (5479) |
+| 1.5.2029 | B044251 (5479) |
+
+Laskutusmoottori laskuttaa ~35 pv etukäteen: ensimmäinen (B044317) on korjattava ennen huhtikuun 2027 ajoa. **Korjaus (päätetty 4.12.2026,
+ADR 0021 k. 11):** lyhennä klooni lähderivin alkuperäiseen loppuun, OOMI-pyörällä osariviä edeltävän kuun loppuun. Pidennys- ja osariviin ei kosketa:
+passivoitu pidennysrivi saisi Staria-hookin pidentämään sopimuksen uudelleen. 26.10. menetelmää (pidennysrivin passivointi) ei enää käytetä.
+Päällekkäisiä kuukausia ei voi vielä olla laskutettu (aikaisin 5/2027, päätelty laskutusmoottorin ~35 pv:n etukäteislaskutuksesta).
+**Valmis kun** SR2 palauttaa 0 (tai vain T71:n jälkeen syntyneitä, selitettyjä rivejä).
+
+### [ ] T136 — 701 ei laskuta 4.12. aktivoituja tilan 2 pidennysrivejä (seuraavan 701-ajon jälkeen)
+
+T71:n datakorjaus 4.12.2026 aktivoi 24 pidennysriviä 12 pyörällä (`isinactive` = F, rivitila 2; rivi-id:t ovat T71:n CSV:ssä: 74539/40, 74951/2,
+72046/7, 78898/9, 77341/2, 78968/9, 76251/2, 80327/8, 80355/6, 74515/6, 78073/4, 71946/7). Laskutusmoottori laskuttaa vain rivitilan 1 rivejä,
+mutta se on päätelty koodista ja muistista, ei todennettu aktiivisella tilan 2 rivillä. Ajopäivän valitsee taloustiimi, joten seuraa `scriptnote`a (701).
+Ensimmäisinä B006208 ja B023726, joiden pidennys alkaa 1.12.2026. Tarkista ajon jälkeen, ettei näiden rivien laskuhistoriaan ole tullut uutta kautta
+ja ettei pyörille ole tullut saman kuun laskua kahdesti. **Valmis kun** yksi 701-ajo on todennettu ilman laskua näille riveille.
+Jos lasku tulee: hyvitys taloustiimille ja rivit takaisin `isinactive` = T, ja hookin uudelleenpidennyksen esto ratkaistaan toisin.
+
+### [ ] T137 — Aktiivisen tilan 2 tulevaisuuden rivin lukijat
+
+T71:n datakorjauksen jälkeen 24 pidennysriviä on aktiivisia (`isinactive` = F) ja tilassa 2 (Closed), ja niiden päivät ovat tulevaisuudessa. Tätä yhdistelmää ei
+ollut ennen 4.12.2026. Selvitä, mitkä lukijat lukevat rivejä vain `isinactive`-suodattimella eivätkä `custrecord_sta_ca_row_status`illa, ja tulkitsevatko ne
+nämä rivit voimassa oleviksi. Ainakin: monthly-reportingin `ue_reporting_item_transfers.js` `findLeaseFee` (T121), ADR 0022:n ja ADR 0021 k. 5:n
+sopimusrivitarkistukset, SR2-kysely, status-sync 2.0 (1480), Payment Link (1479) ja `netsuite-reporting` (T107). Koodilukua; graphify-kysely ensin.
+**Valmis kun** jokaisesta lukijasta on kirjattu, ohittaako se rivit, ja vääriin tulkintoihin on tehty oma tehtävä.
 
 ### [ ] T73 — SR2 käsin jokaisen siirto- tai pakettiCR-ajon jälkeen (kunnes T71 on tuotannossa)
 
@@ -730,7 +799,7 @@ Jokainen käydään läpi pyörä kerrallaan: lue tilauksen notes ja raaka-JSON 
 
 ## Pyöräkohtaiset päätökset
 
-Muut 28.09.2026 listatut pyörät on päätetty ja arkistoitu.
+Kaikki 28.09.2026 listatut pyörät on päätetty ja arkistoitu (viimeisenä B046508 4.12.2026).
 
 ### [ ] T114 — B036718 (Erik Halttunen, Keyloop): tilausketjun puuttuvat osat käsin, **ennen 1.12.2026 kuukausiajoa**
 
@@ -829,14 +898,6 @@ Järjestys on sidottu varastoon: GBF:n varastokirjaus ja FAM-erä vaativat paket
 - [ ] **Kun talous on kuitannut:** aja kuukausiajon tarkistuslista (`queries/kuukausiajo-tarkistuslista.md`) kohdat 4 (Warning), 5–6 (lokit, tuplarivit) ja T99-kysely
   (`ri.lease_fee_vat0` vs `br.curr_subs_rent`) sekä katso, että B036718:lle syntyi tasan yksi Active-rivi 1.12., työnantaja Keyloop, vuokra 79,68, ei Warningia. Pysäytä ennen CSV:tä, jos
   Keyloopilla on Warning-rivi (D8: koko työnantajan aineisto pidätetään).
-
-- [ ] **B046508** — lunastushinta 0, ehto täyttyy tyhjänä. Onko hinta oikeasti 0 vai puuttuuko se?
-
-## Alihanke
-
-- **[9.10.2026: V1–V6 tehty (käyttäjä vahvisti korjatut syys- ja lokakuun palkka-CSV:t). V7–V8 ovat auki]** **Alihanke: OOMI-vuokrahintojen korjaus** (aloitettu 1.10.2026, [`projects/2026-10-oomi-vuokrahinnat/`](projects/2026-10-oomi-vuokrahinnat/README.md)).
-  46 pyörän sopimusrivien hinnat väärin (Fleet tuplaraportoi sopimukset), syys- ja lokakuun RI-rivit väärillä hinnoilla,
-  osavuokrat laskettava. Tehtävät V1–V8 alihankkeen omassa TASKS.md:ssä. **Kiire: V6 ennen lokakuun palkka-CSV:tä.**
 
 ## Korjattavat dokumentit
 

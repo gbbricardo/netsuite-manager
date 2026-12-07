@@ -10,9 +10,10 @@
 ## Konteksti
 
 Poikkeamaraportointi tekee tarkistuksen vain kirjatusta säännöstä (ADR 0017, P3). Kuukausiraportoinnin toistuvilta
-virheluokilta sääntö puuttui tästä reposta: säännöt olivat vain `netsuite-monthly-reporting`-repon kehitysdokumenteissa
-(`docs/rules/RIVISAANNOT.md`, `TULOSTUSSAANNOT.md`). Ne kirjoitettiin kehitystä varten. Nyt repoa hallitaan tämän repon
-kautta, joten niihin viittaava tarkistus voisi nojata dokumenttiin, jota ei enää päivitetä. (Q1, Q9)
+virheluokilta sääntö puuttui tästä reposta: säännöt olivat vain `netsuite-monthly-reporting`-repon dokumenteissa
+(`docs/rules/RIVISAANNOT.md`, `TULOSTUSSAANNOT.md`). Ne ovat repon kehityskanava ja pysyvät ajan tasalla koodin mukana
+(*korjattu 4.12.2026*: alkuperäinen oletus, ettei niitä enää päivitetä, oli väärä; ks. TASKS T134). Ne kuvaavat koodin
+nykyistä käytöstä, eivät tavoitetilaa, joten toisen repon tarkistus ei nojaa niihin. (Q1, Q9)
 
 Tunnetut luokat: RI-rivin vuokra ≠ sopimusrivin hinta (OOMI-hinnat 1.10.2026), Active-rivi 0 €:lla (5 OOMI-pyörää
 30.9.2026), Warning-rivit, jotka pidättävät koko työnantajan palkka-CSV:stä, puuttuvat rivit (syyskuun auditointi
@@ -101,8 +102,9 @@ Tunnetut luokat: RI-rivin vuokra ≠ sopimusrivin hinta (OOMI-hinnat 1.10.2026),
 
 - `docs/poikkeamaraportointi-vaatimukset.md` § *Kuukausiraportointi (RI)* saa tarkistukset RI1–RI8.
 - T65:n luokat A2–A5, A7, A10 ja A11 on käsitelty. A8 ja A9 kuuluvat CR:ien käsittelysääntöjen ADR:ään.
-- monthly-reportingin `docs/rules/`-dokumentteihin merkitään, että ne ovat kehityksen aikaisia ja ensisijainen lähde on
-  tämä repo (TASKS T70).
+- monthly-reportingin `docs/rules/` pysyy repon kehityskanavana: jokainen tästä repoista suunniteltu sääntömuutos ja sen
+  testitulos kirjataan sinne (Pyyntö → Tehty → Testattu, `sibling-change.js`, TASKS T134). *Korjattu 4.12.2026:* alkuperäinen
+  seuraus (T70, merkintä "kehityksen aikainen") peruttiin.
 - B010533:n marraskuun 2026 rivi on kohdan 2 mukaan sallittu.
 - RI8:n hyvitysehto edellyttää, että tyypin 11 CR:n kausi (`custrecord_cr_start_date`–`custrecord_cr_end_date`) kertoo
   hyvitetyt kuukaudet. Tämä todennetaan, kun kysely rakennetaan (`suiteql-rakentaja`). **Todennettu 26.10.2026**

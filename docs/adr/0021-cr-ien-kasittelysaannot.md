@@ -65,10 +65,17 @@ NetSuitesta 23.10.2026):
 
 11. **Siirto korvaa, ei kahdenna** (lisätty 26.10.2026, [ADR 0022](0022-laskutuksen-paattaminen-tai-tauotus.md), Q10). Siirron
     (tyypit 1 ja 9, myös tyypin 13 luomat) jälkeen pyörän jokainen jäljellä oleva kuukausi on katettu **täsmälleen kerran**
-    kummallakin nimikkeellä (30 ja 31) ja **samalla hinnalla kuin ennen siirtoa**. Käsittelijä passivoi rivit, jotka klooni
-    korvaa, myös tulevaisuudessa alkavat huoltopidennysrivit. OOMI-pyörän viimeisen kuun osariviä klooni ei korvaa, vaan päättyy
-    sitä edeltävän kuun loppuun. Tausta: 2A-paketin konsernisiirrot rikkoivat tätä 14.8.–26.10.2026 (15 pyörää,
-    [löydös](../../findings/2026-10-26-konsernisiirto-tuplarivit.md)). Korjaus tehdään cr-scripts-repossa (TASKS T71).
+    kummallakin nimikkeellä (30 ja 31) ja **samalla hinnalla kuin ennen siirtoa**. **Klooni ei korvaa pidennysrivejä**
+    (*muutettu 4.12.2026*, grill-with-docs, T71): tavallisen rivin klooni päättyy lähderivin omaan loppupäivään, ei CR:n
+    `end_date`:en, kuten tyypin 1 käsittelijässä 9.7.2026 alkaen. Huoltopidennyksen kuukaudet pysyvät pidennysriveillä
+    (`custrecord_sta_is_prolongation_line` = T, `isinactive` = F): tuleva pidennysrivi siirtyy uudelle sopimukselle sellaisenaan,
+    alkanut suljetaan ja kloonataan lipun kanssa. **Siirto ei koskaan passivoi eikä lyhennä huoltopidennystä**, koska Staria-hook
+    (`sta_ue_bike_register_hook.js`) laskee tehdyt huoltopidennykset aktiivisista pidennysriveistä ja pidentäisi muuten
+    sopimusta uudelleen, kun huoltosumma seuraavan kerran muuttuu (esim. käytetyn huoltohyvityksen kulutus, ADR 0027).
+    OOMI-pyörän viimeisen kuun osarivi jää samasta syystä: klooni päättyy sitä edeltävän kuun loppuun. Alkuperäinen muotoilu
+    (26.10.) passivoi korvatut tulevat pidennysrivit; 26.10. käsin korjatuista pyöristä 12:lla ei siksi ole aktiivista
+    pidennysriviä (todennettu 4.12.2026). Tausta: konsernisiirrot rikkoivat tätä 14.8.–30.11.2026, myös ilman 2A-pakettia
+    ([löydös](../../findings/2026-10-26-konsernisiirto-tuplarivit.md), SR2 4.12.: 18 pyörää). Korjaus tehdään cr-scripts-repossa (TASKS T71).
 
 ## Vaihtoehdot, joita ei valittu
 

@@ -92,6 +92,7 @@ Every code change to a sibling repo follows this order. The main session orchest
 Rules for the agents:
 - Each agent changes only the one sibling repo it is assigned. It reads this repo for reference but never edits it.
 - Sibling repos hold no outdated documentation and no ADRs that are missing from this repo. The documentation agent lists stale or foreign documents (`staleCandidates`); the user decides what is deleted.
+- **`netsuite-monthly-reporting` changes go through its `docs/rules/` four-step flow** (Pyyntö → Tehty → Testattu → Selitys, the docs' own *Miten käytät* section; `rule-doc-sync` reviews). Every rule change planned here and its test result is recorded there; those docs are never stale candidates. Workflow support is T134 (`args.ruleRequest`, `args.prediction`, `mode: "tested"`); until it is built, brief the agents by hand.
 - Models and effort are chosen per call (`args.tune`), not fixed: the best result for the fewest tokens.
 - A skill an agent could not load must be reported, not skipped silently (`skillsUsed` in the result).
 - Fields and behaviour not verified in NetSuite are marked as inferred in code and docs.

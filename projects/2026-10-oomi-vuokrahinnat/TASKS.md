@@ -56,11 +56,21 @@ Noin 92 Active-riviä (46 × 2), ero yhteensä ~53 €/kk verollisena. Selvitett
    Kysy `ri-auditoija`lta tai lue `can_be_updated`-lipun käyttö.
 4. Syyskuun Deleted-rivit (hinta 0) ovat tuplaraportoinnin jälki. Tarkista, ettei niitä lasketa CSV:hen.
 
-### [ ] V7 — Juurisyy ja toistuminen
-Todenna Fleet-raportin tuplasopimus lähteestä (käyttäjän selitys on toistaiseksi vain selitys). Tarkista, että
+### [x] V7 — Juurisyy ja toistuminen — **todennettu 4.12.2026**
+**Tulos:** Fleet-raportit (25 raporttia 19.4.–22.11.2026, `Excel file sanitazer\Oomi fleet reports\...\Fleet reports`, agentti + pistokoe):
+kaikki 50 pyörää ovat jokaisessa raportissa 2–3 rivillä, yksi aktiivinen ja muut `cancelled`/`invalidated`, syy `merger_acquisition`.
+Ainoa hintasarake `Monthly taxable value` on brutto; perutulla rivillä ≈ 0,988 × aktiivisen hinta. 45 pyörällä NetSuiten väärä hinta = perutun
+rivin arvo, aktiivisella oikea (esim. CWKBK1TX 2026-11-22: rivi 10817 active 101,21, rivi 10861 invalidated 100,00; NS 79,6813 = 100,00).
+5 jo 1.10. käsin korjattua (B043392, B043899, B043958, B043962, B043963): sama 0,988-pari raportissa, alkuperäinen NS-arvo todentamatta (päätelty).
+**Ryhmä A koko joukolla (SuiteQL 4.12.):** 206/206 lokakuun 1.–31.10. riviä = edellinen rivi × `org_end`-päivä / 31 (4 des.), poikkeamia 0;
+206 = 205 muuta + B043909. **Toistuminen:** 11.10. ja 22.11. raporteissa 0 aktiivista pyörää, jonka aktiivinen ja peruttu rivi eroavat hinnaltaan
+(43 aktiivinen+peruttu-paria samalla hinnalla). Riski jää, jos Oomi taas jättää perutulle riville eri summan.
+Alkuperäinen tehtävä: todenna Fleet-raportin tuplasopimus lähteestä (käyttäjän selitys on toistaiseksi vain selitys). Tarkista, että
 muiden OOMI-pyörien erot (255 − 50) ovat ryhmän A odotettua päiväsuhdetta (agentin otos 4/206, ei kaikki).
 
-### [ ] V8 — Pienet siivottavat
+### [x] V8 — Pienet siivottavat — **tehty 4.12.2026**
 - [x] B043961:n syyskuun Active-RI löytyi 1.10.: 100327 (mukana 05-tiedostossa).
-- Kaksi laskutusaukon epäiltyä pyörää aiemmasta löydöksestä (B043001, B039531) kuuluvat tähän vain, jos selviää
+- [x] 4.12.: eivät kuulu tähän. Molemmat yhdellä aktiivisella Fleet-rivillä, hinta täsmää NS:ään. Lokakuun aukot selittyvät CR:illä:
+  B039531 *Välikuukaudet* CR 5997 (Done, rivit jatkuvat 1.1.2027, syys–joulu käsin tehdyillä SO-laskuilla, TASKS.md 10.11.), B043001
+  jälkiveloitus CR 6840 (Done, 1.9.–31.10.2026). Kaksi laskutusaukon epäiltyä pyörää aiemmasta löydöksestä (B043001, B039531) kuuluvat tähän vain, jos selviää
   samaan tuplaraportointiin.

@@ -28,6 +28,14 @@ git remote under `github.com/GobybikeFinland/`.
 | `netstuite-send-end-redemption-payment-link` *(sic, "netstuite")* | SuiteScript 2.1 Map/Reduce + 3 libs, no build, `node test/run_tests.js` for the pure libs | **Step 1 of end-of-term redemption** (*loppulunastus*). Daily: Active bikes, OOMI included since release C (ADR 0014 k. 20; OOMI gets no maintenance refund, ADR 0026), whose `subsc_end_date` is inside the send window (`months_before`, 2 since 2.11.2026) get a Paylink order (`notes` = bike `externalid`, product `Työsuhdepyörän loppulunastus`) and a Brevo mail (template 65, shared `/SuiteScripts/Brevo/lib_brevo_api.js`). The price is `end_redemption_price` minus the unused maintenance-bracket remainder. Stamps `custrecord_gbb_eredem_link_sent` and writes settle method **3** (maintenance budget covers the price) or **4** (stored price 0 €) with `liab_settled_at` = run date. Live since **1.10.2026**, script 1479 (`customscript_send_redemption_link`, daily 08:00). Steps 2–3 (payment → SO/deposit) are paylink-order-tracking. See § *Payment Link* below. |
 | `cf-gbb-tools` | Next.js on Cloudflare Workers (OpenNext), TypeScript, vitest | The human-facing side: internal tools behind Cloudflare Access that read and *write* NetSuite over REST/SuiteQL (bike-register lookup, subscription change-request creation, NetSuite alerts, Oomi redemption). Not SuiteScript — a separate client with its own field assumptions. |
 
+**`netsuite-monthly-reporting/docs/rules/` is that repo's development channel** (decision 4.12.2026, T134). `RIVISAANNOT.md`,
+`TULOSTUSSAANNOT.md` and `DUPLIKAATTISAANNOT.md` carry one `Tila` per rule and a Muutoshistoria row per change, in four steps:
+Pyyntö (human, before the code) → Tehty (agent; Tila `Odottaa testausta (…; edellinen tila: …)`, "Selitys ihmiselle" unchanged)
+→ Testattu (after a live test) → Selitys rewritten and Tila restored, only when the rule has no open rows. A failed test adds a row
+and sets `Odottaa korjausta`. The procedure is in each doc's *Miten käytät* section; `.claude/agents/rule-doc-sync.md` checks it and
+never writes. `WARNING_RESOLUTION_PLAYBOOK.md` has no Muutoshistoria and is outside the flow. The repo's CLAUDE.md: a prediction
+recorded before a run is evidence, the same claim afterwards is not. These docs describe current code; ADR 0020 here is the target state.
+
 ## Working commands
 
 This repo has no build and no tests of its own. The commands below run **inside the sibling repo** being
