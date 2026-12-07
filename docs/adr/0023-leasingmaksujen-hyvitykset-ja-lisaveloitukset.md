@@ -43,13 +43,30 @@ Todennettu NetSuitesta 26.10.2026:
    eikä asiakirjaa synny. Tapaus on oikeasti virheellinen (esim. kaksi kuukautta laskutettu samalla jaksolla, CR 7467), ja
    ihminen korjaa sen kohdan 6 mukaan todellisen laskurivin hinnalla. (Q3)
 
-4. **Jälkiveloitus hinnoitellaan vain aktiivisista riveistä:** kuukauden kattava rivi, muuten seuraavaksi alkava, muuten viimeksi
-   päättynyt (`handler_jalki.priceForMonth`). Passivoitu rivi on ADR 0022 k. 4:n mukaan korvattu, eikä se saa vaikuttaa
-   laskuttamattoman kuukauden hintaan. Hyvitys (k. 2) lukee edelleen kaikki rivit, koska se katsoo menneeseen. **Koodimuutos**
-   cr-scripts-repoon (TASKS T75). (Q4)
+4. **Jälkiveloituksen hinta:** kuukauden kattava rivi, muuten seuraavaksi alkava, muuten viimeksi päättynyt
+   (`handler_jalki.priceForMonth`), passiivisuudesta riippumatta. **Koodimuutos** cr-scripts-repoon (TASKS T75). (Q4)
+
+   **Muutettu 7.12.2026** (T75:n katselmointi): alkuperäinen päätös "vain aktiivisista riveistä" kumottu. Laskutusmoottori
+   passivoi jokaisen rivin, kun sen loppupäivä on mennyt (todennettu SuiteQL:llä 7.12.: item 30:n 17 482 päättynyttä riviä, kaikki
+   `isinactive` = T), joten sääntö olisi estänyt vaiheen 3 ja kaatanut kuukausittaiset pidennys-CR:t. Käsin passivoitua riviä
+   (ADR 0022 k. 4, 140 nykyistä tai tulevaa riviä) ei voi erottaa päättyneestä. Säännön syy, CR 7447:n neljännen desimaalin ero,
+   ratkeaa k. 5:llä; käsin passivoitu rivi eri hinnalla kaataa CR:n (k. 3) eikä tuota väärää laskua.
+
+   **Tarkennus 7.12.2026** (grill-with-docs, T75): jälkiveloitus veloittaa saman hinnan, jonka sopimusrivit olisivat
+   laskuttaneet asiakkaalta sille kuukaudelle. Rivin tilaa eikä passiivisuutta rajata, koska rivien jälkeinen jakso
+   hinnoitellaan juuri päättyneeltä (passiiviselta) riviltä. **Osarivi** (OOMI-pyörän päättymiskuun rivi, jonka hinta on suhteutettu käyttöpäiviin) merkitään
+   kentällä `custrecord_gbb_ca_row_partial_month` (luotu 7.12.2026, kertaimportti: OOMI-pyörä, jonka `subsc_end_date` ei ole
+   kuun viimeinen päivä, päättymiskuun item 30/31 -rivi, ei pidennysrivi). Osarivi kelpaa hinnaksi vain silloin, kun se
+   kattaa jälkiveloitettavan kuukauden (kuukausi on oikeasti vajaa). Seuraavaksi alkavaa ja viimeksi päättynyttä riviä
+   etsittäessä osarivi ohitetaan, koska jakso rivien ulkopuolella on kokonainen kuukausi. Jos ohituksen jälkeen ei jää riviä,
+   CR jää Error-tilaan (k. 3). Ennen korjausta osarivin hinnalla tehtyjä jälkiveloituksia ei korjata automaattisesti, vaan
+   ne näkyvät tarkistuksessa HY4 (cf-gbb-tools #63). Hylätyt vaihtoehdot: osarivin tunnistus hinnasta tai rivin päivistä
+   (päivät kattavat koko kuukauden) ja osarivin hinnan hyväksyminen ilman merkintää.
 
 5. **Hinnat ovat samat, jos ne ovat samat sentin tarkkuudella** (80,6454 = 80,64541833). Asiakirjalle viedään rivin oma arvo.
    Yli sentin ero kaataa CR:n edelleen. Koskee sekä hyvitystä että jälkiveloitusta. **Koodimuutos** (T75). (Q5)
+   *Tarkennus 7.12.2026:* "samat sentin tarkkuudella" tarkoittaa samoja senteiksi pyöristettyinä (80,64 ja 80,65 eroavat,
+   samoin 80,6449 ja 80,6451). Näin laskun summa ei riipu siitä, kenen ehdokasrivin arvo viedään asiakirjalle.
 
 6. **Jälkikorjaus tehdään käsin, ei uudella CR:llä.**
    - Alihyvitys → erotus lisähyvityslaskuna. Ylihyvitys → erotus lisäveloituslaskuna. Tupla-CM → ylimääräinen kumotaan.

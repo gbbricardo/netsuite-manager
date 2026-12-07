@@ -151,6 +151,7 @@ Säännöt: [ADR 0022](adr/0022-laskutuksen-paattaminen-tai-tauotus.md). Laskute
 |---|---|---|---|---|---|
 | SR1 | Aktiivinen item 30/31-rivi, alku > loppu, eikä loppu ole pyörän Done-tilaisen tyypin 2 CR:n `end_date_of_old_sub` | ADR 0022 k. 2 | V | A6 | 2026-09-25 handler-lunastus-ja-vali (6 riviä 23.10.) |
 | SR2 | Kaksi aktiivista saman pyörän ja nimikkeen riviä, kaudet päällekkäin | ADR 0022 k. 3 | V | A6 | 2026-10-26 konsernisiirto-tuplarivit |
+| SR4 | Osarivimerkintä ei vastaa pyörää: merkitty rivi ei ole OOMI-pyörällä, on pidennysrivi, sen pyörän `subsc_end_date` on kuun viimeinen päivä tai se ei kata päättymiskuuta; **tai** OOMI-pyörän vuokrakausi päättyy kesken kuun, päättymiskuun item 30/31 -rivi on olemassa eikä sitä ole merkitty (pyörä ilman rivejä ei ole poikkeama). Kattaa Starian kopioiman merkinnän ja `subsc_end_date`:n siirtymisen (päivittäin) | ADR 0023 k. 4 (tarkennus 7.12.2026) | V | — | T75, cf-gbb-tools #63 |
 | SR3 | Raportoitavalla pyörällä ei ole seuraavan raportointipäivän kattavaa item 30 -riviä rekisterin omalle työnantajalle (kattavuus kuten `ri_creation`: ei `row_status`-suodatinta). Rajaus: **kohdepäivälle** ei ole Active-, Active/New- eikä Paused-riviä (`ri_creation.js:591-608` palaa niillä ennen Warning-haaraa) — ilman tätä 68 osumaa 4:n sijaan. Avoin: estääkö olemassa oleva Ended-rivi Warningin (RI9). | ADR 0020 k. 4, 7 | E: palkka-CSV | — | [2026-11-03 warning-rivien-ennakointi](../findings/2026-11-03-warning-rivien-ennakointi.md) |
 
 ### Muutospyynnöt (CR)
@@ -170,6 +171,7 @@ Säännöt: [ADR 0023](adr/0023-leasingmaksujen-hyvitykset-ja-lisaveloitukset.md
 | HY1 | Hyvitysrivin (item 30/31) kuukausihinta eroaa yli 1 snt laskutetusta (laskurivi, kun sidottavissa, muuten laskutushistorian sopimusrivi; `LISA-*` lasketaan mukaan) | ADR 0023 k. 2, 6 | V | A1 | hyvitys-lisahyvitykset, 2026-09-23 |
 | HY2 | Sama pyörä, nimike ja kuukausi kahden tai useamman sopimusrivin laskutushistoriassa ilman Done-tilaista tyypin 11 hyvitystä (kuukausittain laskutusajon jälkeen) | ADR 0023 k. 8 | V | — | T72 (B033217) |
 | HY3 | Tyypin 7 tai 11 CR Error-tilassa (määräaika seuraava kuukausiajo) | ADR 0023 k. 3, 7 | V | — | CR 7447, 7467 (26.10.) |
+| HY4 | Jälkiveloituslaskun (tyypin 7 CR) item 30/31 -rivin kuukausihinta eroaa senteiksi pyöristettynä hinnasta, jonka sopimusrivit antavat (ADR 0023 k. 5): kuukauden kattava rivi, muuten seuraavaksi alkava, muuten viimeksi päättynyt; kahdessa jälkimmäisessä **osarivi** (`custrecord_gbb_ca_row_partial_month`) ohitetaan. Kattaa myös ennen T75:tä tehdyt laskut, joita ei korjata automaattisesti (päivittäin) | ADR 0023 k. 4 (tarkennus 7.12.2026) | V | — | T75, cf-gbb-tools #63 |
 
 ### Ajovahti (AV)
 

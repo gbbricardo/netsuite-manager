@@ -31,7 +31,6 @@ arkistoon.
 | T136 | 701 ei laskuta 4.12. aktivoituja tilan 2 pidennysrivejä (tarkista seuraavan 701-ajon jälkeen) |
 | T137 | Aktiivisen tilan 2 tulevaisuuden rivin lukijat: `findLeaseFee`, ADR 0022 -tarkistukset ja muut |
 | T73 | SR2 käsin jokaisen siirto- tai pakettiCR-ajon jälkeen (kunnes T71 on tuotannossa) |
-| T75 | cr-scripts: jälkiveloitus vain aktiivisista riveistä, hinnat sentin tarkkuudella (erillinen istunto) |
 | T76 | 23.9. ylihyvitysten lisäveloitus (taloustiimi) |
 | T77 | CR 7467 (Notion 1527, pyörä 46553, 7–9/2026): hyvitys käsin |
 | T98 | B040064: peruttu 2C jätti rekisterin, sopimusrivit ja raportoinnin eri linjoille |
@@ -410,12 +409,6 @@ Kysely löydöksessä. 1199 ajaa 6 tunnin välein. Tarkista ainakin päivinä, j
 
 17 uudesta paketista vain yksi (B029344) tuotti tuplan. **Yksikään tupla ei osu marraskuuhun**, joten 1.11. palkka-CSV ei ole vaarassa.
 Korjaus kuten B044562: kloonien loppu viimeisen täyden kuun loppuun, osarivit jäävät. Odottaa T71:tä.
-
-### [ ] T75 — cr-scripts: jälkiveloitus vain aktiivisista riveistä, hinnat sentin tarkkuudella (erillinen istunto)
-
-ADR 0023 k. 4–5. `handler_jalki.priceForMonth` ohittaa passiiviset rivit (`handler_jalki.js:372` ei suodata `isinactive`). Molemmat
-käsittelijät (`priceForMonth`, `priceForBilledMonth`) pitävät hintoja samoina, jos ne ovat samat sentin tarkkuudella, ja vievät
-asiakirjalle rivin oman arvon. `handler_hyvitys` lukee edelleen myös passiiviset rivit. **Valmis kun** korjaus on tuotannossa.
 
 ### [ ] T76 — 23.9. ylihyvitysten lisäveloitus (taloustiimi)
 

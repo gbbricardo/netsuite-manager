@@ -12,6 +12,7 @@
 
 | ID | Otsikko |
 |---|---|
+| T75 | cr-scripts: jälkiveloituksessa osarivi ohitetaan rivien ulkopuolella, hinnat sentin tarkkuudella — **valmis 7.12.2026 (PR #18, 16 635 osariviä merkitty)** |
 | T70 | monthly-reportingin sääntödokumentit: ensisijainen lähde on netsuite-manager — **korvattu 4.12.2026: `docs/rules` pysyy monthly-reportingin kehityskanavana, merkintää ei lisätä; jatko T134** |
 | V7–V8 | OOMI-vuokrahintojen alihanke: juurisyy ja pienet siivottavat — **suljettu 4.12.2026: Fleet-raporttien tuplarivi todennettu, ryhmä A 206/206; alihanke valmis (V1–V9)** |
 | B046508 | Lunastushinta 0 — onko hinta oikeasti 0 vai puuttuuko se — **suljettu 4.12.2026: hinta 0 on sopimuksen mukainen, tapa 4 oikein** |
@@ -136,6 +137,38 @@ Exportissa ovat status ja deployed-tieto. **Parametrit ja toistuvuus puuttuvat**
 | 1440 vanha status-sync | `NOTSCHEDULED` | — | Kunnossa (T6) |
 | 1458, 1196, 1424/1426/1427, 1432, 1433 | `SCHEDULED` | 1458, 1196 ajavat | Ei toimenpiteitä |
 | 1451/1452/1453 kuukausiraportointi | `TESTING` | — | Ajetaan käsin, kuten ennenkin |
+
+### [x] T75 — cr-scripts: jälkiveloituksessa osarivi ohitetaan rivien ulkopuolella, hinnat sentin tarkkuudella — **valmis 7.12.2026**
+
+ADR 0023 k. 4 (tarkennus 7.12.2026) ja k. 5. Määritelty grill-with-docs 7.12.2026 (sanasto: **jälkiveloitus**, **osarivi**, **pidennys**).
+Todennettu koodista 7.12. (`main` 08140f6): `handler_jalki.js:374` ei suodata `isinactive`:a, hinnat verrataan tarkasti, ja vaihe 3
+hinnoittelee OOMI-pyörän rivien jälkeisen kuukauden osarivin hinnalla (koodin oma kommentti `:300-303`).
+- `handler_jalki.priceForMonth`: rivin tilaa eikä passiivisuutta rajata ("vain aktiiviset rivit" kumottu 7.12.: laskutusmoottori
+  passivoi jokaisen päättyneen rivin, ADR 0023 k. 4). Osarivi
+  (`custrecord_gbb_ca_row_partial_month` = T) kelpaa vain kuukauden kattavana rivinä (vaihe 1); seuraavaksi alkavaa (vaihe 2) ja
+  viimeksi päättynyttä (vaihe 3) etsittäessä se ohitetaan. Jos riviä ei jää, Error.
+- Molemmat käsittelijät (`priceForMonth`, `priceForBilledMonth`): hinnat samat, jos samat senteiksi pyöristettyinä (k. 5,
+  tarkennus 7.12.); asiakirjalle ensimmäisen rivin oma arvo. `handler_hyvitys` lukee edelleen myös passiiviset rivit (k. 2).
+- **Kenttä** `custrecord_gbb_ca_row_partial_month` luotu 7.12. (valintaruutu; SuiteQL 7.12.: 116 833 riviä, kaikki NULL;
+  koodi tulkitsee NULLin ja F:n ei-osariviksi). Uusien rivien arvo todennetaan 7.12. jälkeen luoduilta riveiltä.
+- **Kertaimportti ennen tuotantoon vientiä:** OOMI-pyörä, `subsc_end_date` ei kuun viimeinen päivä, päättymiskuun item 30/31 -rivi,
+  ei pidennysrivi. Sääntö ja hintapohjainen tunnistus täsmäävät 9 115 pyörällä; 33 eroavaa pyörää käyttäjän käsin tarkistettavaksi
+  ennen merkintää. Importin jälkeen määrän todennus. CSV tehty 7.12.: 16 635 riviä (item 30: 8 318, item 31: 8 317), 8 317 pyörää;
+  33:sta 13 on T135:n kloonipäällekkäisyyksiä (osarivi aito, mukana importissa), 2 ilman rivejä, B039174 ja 17 lunastettua
+  (`subsc_end_date` siirretty kuun loppuun) eivät ole mukana.
+- **Tarkistukset** HY4 ja SR4 (`docs/poikkeamaraportointi-vaatimukset.md`), toteutus [cf-gbb-tools #63](https://github.com/GobybikeFinland/cf-gbb-tools/issues/63).
+  Vanhoja osarivihinnalla tehtyjä jälkiveloituksia ei korjata automaattisesti.
+
+**PR:** cr-scripts [#18](https://github.com/GobybikeFinland/netsuite-subscrption-cr-scripts/pull/18) (86afc92, npm test 121/121), avattu 7.12.
+HY4/SR4 kirjattu #63:een 7.12.
+PR #18 yhdistetty 7.12. **Import ajettu 7.12.** (16 635/16 635 onnistui). Todennettu SuiteQL:llä 7.12.: merkittyjä item 30: 8 318, item 31: 8 317,
+8 317 pyörää; SR4-tyyppinen tarkistus 0 väärin merkittyä ja 0 merkitsemätöntä. Merkitsemättömät rivit ovat NULL (import ei kirjoita F:ää).
+
+**Valmis kun** import on tehty ja todennettu ja korjaus on tuotannossa.
+
+**Tuotannossa 7.12.2026:** `handler_jalki.js` (File Cabinet id 183788, 26 948 t) ja `handler_hyvitys.js` (182582, 21 362 t) ladattu,
+koot täsmäävät paikalliseen `main`iin 6a952e5. Jatko: ensimmäinen OOMI-pyörän tyypin 7 CR vaiheessa 2/3 hinnoiteltuna todentaa käytöksen;
+vanhat osarivihinnalla tehdyt jälkiveloitukset näkyvät HY4:ssä (cf-gbb-tools #63).
 
 ### [x] T111 — Huoltohyvitys käytetään lunastuksessa ja näkyy Paylink-tilauksen Hyvitys-rivinä — **valmis 2.12.2026**
 

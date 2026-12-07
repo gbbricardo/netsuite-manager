@@ -65,11 +65,11 @@ Kauden lopun lunastuksessa hoitopäivä riippuu tavasta:
 
 Kauden lopun lunastuksessa velvoitteiden on oltava hoidettu **päättymiskuun loppuun mennessä**.
 Jos ne ovat, pyörä merkitään lunastetuksi; jos eivät, seuraavan kuun ensimmäisenä päivänä alkaa
-jälkiveloitus. Sillä, minä päivänä kuun sisällä tai kenen toimesta velvoite hoidettiin, ei ole
+pidennys. Sillä, minä päivänä kuun sisällä tai kenen toimesta velvoite hoidettiin, ei ole
 merkitystä.
 
-Käytännössä määräajan jälkeen on **armonaika**: jälkiveloitus todetaan kerran kuussa, seuraavan
-kuun 10. päivänä. Jos velvoitteet hoidetaan sitä ennen, jälkiveloitusta ei tule, ja sopimus päättyy
+Käytännössä määräajan jälkeen on **armonaika**: pidennys todetaan kerran kuussa, seuraavan
+kuun 10. päivänä. Jos velvoitteet hoidetaan sitä ennen, pidennystä ei tule, ja sopimus päättyy
 alkuperäisessä päättymiskuussaan, vaikka velvoite hoidettiin vasta seuraavassa kuussa.
 
 Etukäteen maksettu lunastusmaksu hoitaa velvoitteen mutta ei päätä sopimusta ennen
@@ -185,7 +185,7 @@ vain yhteen suuntaan: kun huoltosumma laskee, jo lisätyt kuukaudet jäävät. T
 luetaan pyörän voimassa olevista pidennysriveistä, joten siirto tai korjaus ei saa poistaa eikä
 lyhentää niitä; muuten sama pidennys lisätään uudelleen.
 
-_Vältä_: pidennys yksinään (sekoittuu jälkiveloituksen pidennykseen)
+_Vältä_: pidennys yksinään (tarkoittaa maksamattoman loppulunastuksen takia tehtyä **pidennystä**)
 
 ### Huoltohyvitys
 
@@ -222,7 +222,7 @@ kerran, aikaisintaan kaksi kuukautta ennen päättymisajankohtaa ja viimeistää
 Pyörä, jolla on jo yksikin loppulunastuksen maksupyyntö, ei saa toista.
 
 Pyyntö lähetetään vain, kun sille on tarve: kyseessä on kauden lopun lunastus, velvoitteita ei ole
-hoidettu eikä niitä hoideta muuten, eikä pyörällä ole aiempaa pyyntöä tai jälkiveloitusta.
+hoidettu eikä niitä hoideta muuten, eikä pyörällä ole aiempaa pyyntöä tai pidennystä.
 Keskenkauden lunastus, reklamaatio tai peruutus odottamassa tai käsiteltynä tarkoittaa, ettei
 tarvetta ole.
 
@@ -250,7 +250,7 @@ lopun lunastus tiettynä kuukautena, kun molemmat pätevät:
   Ennenaikaisuuden osoittaa vain keskenkauden lunastus- tai reklamaatio/peruutus-muutospyyntö, joka
   odottaa käsittelyä tai on käsitelty. Virheeseen päätynyt tai peruttu ei osoita.
   Virheeseen päätynyt muutospyyntö kuitenkin pysäyttää automaation: pyörälle ei lähetetä
-  lunastusmaksupyyntöä eikä sitä jälkiveloiteta, ennen kuin ihminen on ratkaissut muutospyynnön.
+  lunastusmaksupyyntöä eikä sitä pidennetä, ennen kuin ihminen on ratkaissut muutospyynnön.
   OOMI-pyörällä ennenaikaisuuden kertoi syyskuuhun 2026 asti **Oomi Fleet -raportti**; lokakuusta
   2026 alkaen OOMI-pyörän ennenaikainen päättyminen tehdään muutospyynnöllä kuten muillakin.
 
@@ -308,8 +308,30 @@ tehdään muutospyynnöllä. Raportti on sen jälkeen tietolähde, ei päätös.
 
 ### Jälkiveloitus
 
-Tila jossa kauden lopun lunastuksen velvoitteita ei ole hoidettu päättymisajankohtana, ja sopimusta
-jatketaan kuukausi kerrallaan työnantajalle laskutettavana vuokrana. Jokainen jatko siirtää
+Jakso ennen normaalia laskutusta tai sen jälkeen, joka laskutetaan asiakkaalta jälkikäteen
+jälkiveloituksen muutospyynnöllä. Hinta on sama, jonka sopimusrivit olisivat laskuttaneet
+asiakkaalta sille kuukaudelle: ennen rivejä ensimmäisen rivin hinta, rivien jälkeen viimeisen
+täyden kuukauden hinta. **Osarivin** hintaa ei käytetä, koska se ei ole kuukausihinta.
+
+Jokainen **pidennyksen** kuukausi laskutetaan jälkiveloituksena, mutta jälkiveloitus ei aina ole
+pidennystä.
+
+_Vältä_: jälkiveloitus pidennyksen merkityksessä (ennen 7.12.2026 sanasto käytti sitä niin)
+
+### Osarivi
+
+OOMI-pyörän viimeinen sopimusrivi, jonka kuukausihinta on suhteutettu päättymiskuun käyttöpäiviin.
+Osarivi on vain pyörällä, jonka vuokrakausi päättyy kesken kuukauden, ja se kattaa päättymiskuun.
+Rivin päivät kattavat koko kalenterikuukauden, joten osariviä ei tunnista rivin päivistä eikä sen
+hinta ole kuukausihinta. Uusia osarivejä ei synny.
+
+_Vältä_: stub-rivi, tynkärivi
+
+### Pidennys
+
+Vuokrakauden pidennys maksamattoman loppulunastuksen takia: kauden lopun lunastuksen velvoitteita
+ei ole hoidettu päättymisajankohtana, ja sopimusta jatketaan kuukausi kerrallaan työnantajalle
+laskutettavana vuokrana. Jokainen jatko siirtää
 päättymisajankohtaa kuukaudella, joten pyörä on joka kuukausi uudelleen kauden lopun lunastus.
 
 Jatkaminen päättyy **automaattisesti** silloin kun laskutetut jälkiveloituskuukaudet kattavat
@@ -319,13 +341,15 @@ riippumatta. Laskutettu kuukausi tunnistetaan käsitellystä jälkiveloituksen m
 muutospyyntö on yksi kuukausi. Automaatio jälkiveloittaa vain kuluvan kuukauden eikä kuro
 väliin jääneitä kuukausia kiinni: jos pyörän jälkiveloitus on jäänyt kuukaudeltakin tekemättä,
 pyörä on poikkeama, jonka ihminen ratkaisee. Jälkiveloituskuukausia ei hyvitetä tavallisessa työnkulussa. Laskun maksaminen ei ole ehto: perintä on taloustiimin asia. Sopimus päättyy sinä
-kuukautena, jona velvoitteet hoidettiin. OOMI-pyörää ei jälkiveloiteta.
+kuukautena, jona velvoitteet hoidettiin. OOMI-pyörää ei pidennetä.
+
+_Vältä_: jälkiveloitus (tarkoittaa jälkikäteen laskutettavaa jaksoa yleensä), huoltopidennys (eri asia)
 
 Työntekijän avoin lunastusmaksupyyntö päivitetään käsin vastaamaan jäljellä olevaa summaa.
 
 ### Jälkiveloituskuukausi
 
-Jälkiveloituksessa laskutettu kuukausi. Eri asia kuin **vuokrakuukausi**: vuokrakuukausi lyhentää
+Pidennyksessä laskutettu kuukausi. Eri asia kuin **vuokrakuukausi**: vuokrakuukausi lyhentää
 pyörän pääomaa sopimuskauden aikana, jälkiveloituskuukausi kattaa työntekijän hoitamattomia
 loppulunastuksen velvoitteita.
 
@@ -449,7 +473,7 @@ _Vältä_ (kauppakirjasta): lunastusvahvistus, luovutuskirja
 ### IC-kausi
 
 Kirjanpitokausi jolle pyörän konsernisisäinen lunastus kuuluu. Se on aina se kuukausi jona sopimus
-päättyy — jälkiveloitetulla pyörällä se kuukausi jona velvoitteet hoidettiin, ei alkuperäinen
+päättyy — pidennetyllä pyörällä se kuukausi jona velvoitteet hoidettiin, ei alkuperäinen
 päättymiskuukausi. Myöhässä tunnistettu lunastus saa oman, menneen kautensa.
 
 ## Kuukausiraportoinnin käsitteet
