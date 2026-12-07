@@ -26,7 +26,7 @@ arkistoon.
 | T100 | Warning-rivien ennakointi netsuite-reporting-välilehdelle (RI3, RI4, SR3) |
 | T101 | Todenna Serres-siirtopaketin hintakorjaus tuotannossa |
 | T134 | `sibling-change.js`: monthly-reportingin `docs/rules`-kirjaus (Pyyntö → Tehty → Testattu), korvaa T70:n |
-| T71 | Konsernisiirron klooni päättyy lähderivin loppuun, vartija molempiin siirtokäsittelijöihin (cr-scripts, päätetty 4.12., odottaa määrittelyä) |
+| T71 | Konsernisiirron klooni päättyy lähderivin loppuun, vartija molempiin siirtokäsittelijöihin (cr-scripts PR #17, tuotannossa 7.12., odottaa SR2:ta ensimmäisen tyypin 9/13 ajon jälkeen) |
 | T135 | SR2-tuplat 16 pyörällä (konsernisiirrot 30.10.–30.11.): korjaus käsin, ensimmäinen ennen huhtikuun 2027 laskutusta |
 | T136 | 701 ei laskuta 4.12. aktivoituja tilan 2 pidennysrivejä (tarkista seuraavan 701-ajon jälkeen) |
 | T137 | Aktiivisen tilan 2 tulevaisuuden rivin lukijat: `findLeaseFee`, ADR 0022 -tarkistukset ja muut |
