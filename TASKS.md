@@ -31,7 +31,7 @@ arkistoon.
 | T136 | 701 ei laskuta 4.12. aktivoituja tilan 2 pidennysrivejä (tarkista seuraavan 701-ajon jälkeen) |
 | T137 | Aktiivisen tilan 2 tulevaisuuden rivin lukijat: `findLeaseFee`, ADR 0022 -tarkistukset ja muut |
 | T73 | SR2 käsin jokaisen siirto- tai pakettiCR-ajon jälkeen (kunnes T71 on tuotannossa) |
-| T76 | 23.9. ylihyvitysten lisäveloitus (taloustiimi) |
+| T76 | Hyvitys-CR:ien jälkikorjaus: lisäveloitus 92,60 € (CR 6284) ja 5 lisähyvitystä 144,27 € (taloustiimi, Excel 7.12.) |
 | T77 | CR 7467 (Notion 1527, pyörä 46553, 7–9/2026): hyvitys käsin |
 | T98 | B040064: peruttu 2C jätti rekisterin, sopimusrivit ja raportoinnin eri linjoille |
 | T91 | B027115: vuokrarivi päättyi 31.10.2026 ilman jatkoa, hallintamaksu jatkuu |
@@ -410,11 +410,42 @@ Kysely löydöksessä. 1199 ajaa 6 tunnin välein. Tarkista ainakin päivinä, j
 17 uudesta paketista vain yksi (B029344) tuotti tuplan. **Yksikään tupla ei osu marraskuuhun**, joten 1.11. palkka-CSV ei ole vaarassa.
 Korjaus kuten B044562: kloonien loppu viimeisen täyden kuun loppuun, osarivit jäävät. Odottaa T71:tä.
 
-### [ ] T76 — 23.9. ylihyvitysten lisäveloitus (taloustiimi)
+### [ ] T76 — Hyvitys-CR:ien yli- ja alihyvitysten jälkikorjaus (taloustiimi)
 
-ADR 0023 k. 6. CR 6313 tupla-CM CRMGBF0003753/3754 (+18,12 € netto, todennettu): kumoa ylimääräinen. CR 6284 (B007914) ja 6330
-(B018137), kumpikin +92,60 € (päätelty): tarkista ensin kokoomalaskut INVGBF1042980 ja INVGBF1042403, sitten lisäveloitus `LISA-<CR id>`.
-CR 6350 (+0,79 €) jää rajan alle. [Löydös](findings/2026-09-23-hyvitys-cr-14-15-9-credit-memot.md). **Valmis kun** kolme on korjattu tai todettu oikeiksi.
+ADR 0023 k. 6. [Löydös](findings/2026-09-23-hyvitys-cr-14-15-9-credit-memot.md). Tilanne todennettu SuiteQL:llä 7.12.2026;
+taloustiimille tehty korjauslista Excelinä (korjattavat, laskelma nimikkeittäin, tarkistetut).
+
+**Korjattavat** (netto; `externalid` `LISA-<CR>`, älä lähetä asiakkaalle):
+
+| CR | Pyörä | Asiakas | Kohde-CM (kohdistettu laskuun) | Kausi | Toimenpide | Vuokra 30 | Hallinta 31 | Yhteensä |
+|---|---|---|---|---|---|---|---|---|
+| 6284 | B007914 | Wärtsilä Finland Oy | CRMGBF0003724 (INVGBF1043348) | 10/2026 | lisäveloitus | 80,65 | 11,95 | **92,60 €** |
+| 5163 | B044906 | Peab Oy | CRMGBF0003671 (INVGBF1046601) | 8/2026 | lisähyvitys | 46,83 | 7,49 | **54,32 €** |
+| 4584 | B038663 | Hilti (Suomi) Oy | CRMGBF0003663 (INVGBF1042628) | 7/2026 | lisähyvitys | 41,63 | 6,66 | **48,29 €** |
+| 4451 | B040578 | John Deere Forestry Oy | CRMGBF0003667 (INVGBF1042655) | 7/2026 | lisähyvitys | 29,22 | 4,73 | **33,95 €** |
+| 6060 | B017548 | North Rail Oy | CRMGBF0003682 (INVGBF1037432) | 9/2026 | lisähyvitys | 0,00 | 3,99 | **3,99 €** |
+| 4998 | B038088 | Oy Apotti Ab | CRMGBF0003672 (INVGBF1039539) | 8/2026 | lisähyvitys | 0,00 | 3,72 | **3,72 €** |
+
+Lisäveloitus yhteensä 92,60 €, lisähyvitykset 144,27 € netto. Ei LISA-asiakirjoja 7.12. mennessä.
+
+- **6284:** lokakuuta ei laskutettu: rivit 66694/31989 päättyivät 30.9. (keskenkauden lunastus CR 6197), pyörä ei ole
+  kokoomalaskun INVGBF1042980 488 rivillä, ja käsittelijä kirjasi CR:n lokiin varoituksen "no billing history … 2026-10-01".
+- **OOMI (5163, 4584, 4451, 4998):** hyvitetty kuukausi laskutettiin täyden rivin hinnalla (laskutushistoria), vanha
+  `handler_hyvitys` hinnoitteli sen tulevan osarivin hinnalla. CR-notet vahvistavat hyvitettävän kuukauden: 4584 "07/2026
+  laskutettu, 08/2026 ei laskutettu", 4451 "07/2026 laskutettu - 08/2026 ei laskutettu", 5163 ja 4998 "08/2026 laskutettu";
+  CM:t hyvittävät juuri nämä kuukaudet, eikä laskuttamatonta kuukautta ole hyvitetty. 4998:n vuokra on hyvitetty oikein.
+- **Hilti (4584):** heinäkuu on kokoomalaskuilla INVGBF1034954 ja INVGBF1035398, joilla toimistomaksu on keskiarvo
+  12,09 / 12,75 € pyörältä; laskuriviä ei voi sitoa pyörään. **Päätös 7.12.:** oikea hinta on sopimusrivin 12,90 € (ADR 0023 k. 8).
+- **6060:** hallintamaksu laskutettu 15,94 (INVGBF1037432), hyvitetty 11,95.
+
+**Tarkistettu, ei korjattavaa:**
+- CR 6313 (B040630): tupla-CM CRMGBF0003754 kumottu 25.9. laskulla INVGBF1043416; hyvitetty netto 90,56 = laskutettu lokakuu.
+- CR 6330 (B018137): korjattu 7.10. (INVGBF1047122 Sweco Finlandille, CRMGBF0004089 Sweco PM:lle, joka oli laskutettu lokakuusta).
+- CR 6154 (B043013): CRMGBF0003692 kumottu laskulla INVGBF1043300; CRMGBF0003695 hyvittää 8/2026 87,80 ja 9/2026 67,32 =
+  laskutetut hinnat.
+- CR 6350 (B036819): 0,79 € alle 1 €:n rajan.
+
+**Valmis kun** kuusi korjausasiakirjaa on tehty ja CR:ien lokiin kirjattu asiakirjan numero (ADR 0023 k. 7; CR:t ovat jo Done).
 
 ### [ ] T77 — CR 7467 (Notion 1527, pyörä 46553, 7–9/2026): hyvitys käsin
 
