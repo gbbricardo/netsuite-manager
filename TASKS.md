@@ -341,8 +341,51 @@ Päätökset: [ADR 0029](docs/adr/0029-tyonantajasiirron-alustus.md) k. 2–8 ja
 dispatcheriin. Luo laskutushistoriasta hyvityksen (11) ja jälkiveloituksen (7) jo laskutetuille kuukausille ja aina
 tyypin 1 CR:n, jolle kopioidaan virallinen päättyminen ja uusi sopimusnumero. Tarkistaa kaiken ennen luontia, ja mikä
 tahansa puute (myös kesken kuun päivä ja jo olemassa oleva siirto, tila 3 mukaan lukien) vie alustuksen Erroriin.
-- [ ] Määrittely hyväksymiskriteereineen (käyttäjä), sitten sibling-change-työnkulku.
+- [x] Määrittely hyväksymiskriteereineen (käyttäjä 8.12.2026, alla), sitten sibling-change-työnkulku.
 - [ ] Hubin kenttätaulukko: GoByBike #1275, kommentti 8.12.2026.
+- [x] PR [cr-scripts #19](https://github.com/GobybikeFinland/netsuite-subscrption-cr-scripts/pull/19) (8.12.2026, commit `b2269f9`):
+  koodi hyväksytty 1. kierroksella, dokumentaatio 3 kierrosta + kahden rivin viimeistely; `npm test` 150/150. V6:n
+  `TO_CHAR(custrecord_cr_start_date,'YYYY-MM')` todennettu SuiteQL:llä 8.12. (CR:t 4276, 6025, 7649).
+- [ ] Käyttäjä mergee PR:n → sync-ajo → lataus: `handler_siirto_ta_alustus.js` **ennen** `cr_dispatcher.js`:ää (muuten
+  dispatcherin `define` kaatuu ja kaikki CR-tyypit pysähtyvät); skriptitietue, parametri `custscript_siirto_ta_alustus_test_cr_id`
+  (Integer, 39 merkkiä: tarkista että NetSuite hyväksyy) ja käyttöönotto käsin.
+- [ ] Jäi pois (käyttäjän päätös odottaa): `docs/scripts/cr_bike_snapshot.md:126` ei mainitse tyyppiä 14; cr-scripts-repon
+  vanhentuneiksi ehdotetut `docs/superpowers/plans/`, `docs/ideas/`, `docs/investigations/2026-10-14-…csv`, README Known Issues.
+
+**Määrittely (hyväksytty 8.12.2026):**
+- Uusi `handler_siirto_ta_alustus.js` (ScheduledScript, `process` + `execute` kuten muissa käsittelijöissä, parametri
+  `custscript_siirto_ta_alustus_test_cr_id`); tyyppi 14 `cr_scheduler.js`:n `PREPARATION_TYPES`iin ja `cr_dispatcher.js`:ään.
+  Muita tiedostoja ei muuteta (rekisterin kirjoitus T140). Skriptitietue, parametri ja käyttöönotto luodaan NetSuitessa käsin.
+- **Tarkistukset ennen luontia** (puute → throw → Error, syy lokiin, ei yhtään CR:ää): V1 pakolliset: pyörän ja uuden
+  asiakkaan tunniste, virallinen päättyminen, sopimusnumero (`cr_bike_register_apply.js:67` ohittaa tyhjän, jolloin
+  rekisteriin jäisi vanha numero); V2 pyörä ja asiakas löytyvät; V3 uudella asiakkaalla asiakassopimus (kuten tyyppi 1);
+  V4 vanha asiakas yksiselitteinen (kuten tyyppi 13); V5 virallinen päättyminen on kuun viimeinen päivä; V6 pyörällä ei
+  tyypin 1 CR:ää samalle uudelle asiakkaalle ja alkukuukaudelle muussa tilassa kuin Cancelled (virheessä CR:n numero).
+- **Laskenta kuten tyyppi 13:** siirtymäkuukaudet = vanhan asiakkaan rivien laskutushistoria virallisen päättymisen
+  jälkeen; vanhan sopimuksen loppu = viimeisen siirtymäkuukauden loppu tai virallinen päättyminen; alku = seuraava päivä;
+  loppu = vanhan asiakkaan rivien myöhäisin loppupäivä.
+- **Luonti Pending-tilaan järjestyksessä 1 → 11 → 7** (keskeytynyt uusinta osuu V6:een); 7 ja 11 aina uusina, ei
+  uudelleenkäyttöä (odottava 7 voi olla huoltopidennyksen jälkiveloitus). `altname` `CR<alustus> - Siirto TA` / `Hyvitys` /
+  `Jälkiveloitus`; alustuksen lokiin `Generated CRs: …`, alustus Done.
+
+| Kenttä | Tyyppi 1 | Tyyppi 11 (jos siirtymäkuukausia) | Tyyppi 7 (jos siirtymäkuukausia) |
+|---|---|---|---|
+| Seuraava laskutusasiakas | uusi | vanha | uusi |
+| Alku / loppu | alku / loppu | siirtymäkuukausien jakso | siirtymäkuukausien jakso |
+| Vanhan sopimuksen loppu | laskettu | – | – |
+| Virallinen päättyminen | alustukselta | – | ei (`handler_jalki` kirjoittaisi sen `subsc_end_date`:en) |
+| Sopimusnumero | alustukselta (uusi) | rekisteriltä (vanha) | alustukselta (uusi) |
+| Kustannuspaikka | alustukselta, myös tyhjä | rekisteriltä (vanha) | alustukselta |
+| Henkilönumero, lisätiedot | alustukselta, myös tyhjät | – | – |
+
+**Hyväksymiskriteerit** (K1–K6 ja K9 yksikkötesteinä nykyisellä mock-tavalla):
+K1 ei siirtymäkuukausia (päättyminen 30.11.2026) → vain tyyppi 1, alku 1.12.2026, vanhan sopimuksen loppu 30.11.2026.
+K2 takautuva (päättyminen 30.11.2026, historiassa 12/2026 ja 1/2027) → 11 vanhalle ja 7 uudelle 1.12.2026–31.1.2027,
+tyypin 1 alku 1.2.2027 ja vanhan sopimuksen loppu 31.1.2027. K3 kenttäarvot taulukon mukaan. K4 jokainen V1–V5-puute →
+virhe syineen eikä `record.create`-kutsua (myös 15.11.2026). K5 tyyppi 1 tilassa Pending, In Progress, Done, Error tai
+Needs Review → virhe CR-numerolla; Cancelled ei estä. K6 keskeytyksen jälkeinen uusinta päättyy V6:een eikä luo uutta 7:ää.
+K7 ajastin poimii tyypin 14 valmisteluvaiheessa ja dispatcher reitittää sen. K8 nykyiset testit läpi. K9 `execute` toimii
+kuten tyypin 13 käsittelijällä (loki tyhjäksi, Done / Error).
 
 **Valmis kun** tuotannossa ja ensimmäinen testialustus (myös takautuva ja duplikaatti) on tuottanut oikean paketin tai Errorin.
 
