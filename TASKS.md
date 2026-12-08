@@ -342,13 +342,17 @@ dispatcheriin. Luo laskutushistoriasta hyvityksen (11) ja jälkiveloituksen (7) 
 tyypin 1 CR:n, jolle kopioidaan virallinen päättyminen ja uusi sopimusnumero. Tarkistaa kaiken ennen luontia, ja mikä
 tahansa puute (myös kesken kuun päivä ja jo olemassa oleva siirto, tila 3 mukaan lukien) vie alustuksen Erroriin.
 - [x] Määrittely hyväksymiskriteereineen (käyttäjä 8.12.2026, alla), sitten sibling-change-työnkulku.
-- [ ] Hubin kenttätaulukko: GoByBike #1275, kommentti 8.12.2026.
+- [x] Hubin kenttätaulukko ja rajapintakutsun malli: GoByBike #1275:n runko (uusittu 8.12.2026, ks. T142).
 - [x] PR [cr-scripts #19](https://github.com/GobybikeFinland/netsuite-subscrption-cr-scripts/pull/19) (8.12.2026, commit `b2269f9`):
   koodi hyväksytty 1. kierroksella, dokumentaatio 3 kierrosta + kahden rivin viimeistely; `npm test` 150/150. V6:n
   `TO_CHAR(custrecord_cr_start_date,'YYYY-MM')` todennettu SuiteQL:llä 8.12. (CR:t 4276, 6025, 7649).
-- [ ] Käyttäjä mergee PR:n → sync-ajo → lataus: `handler_siirto_ta_alustus.js` **ennen** `cr_dispatcher.js`:ää (muuten
-  dispatcherin `define` kaatuu ja kaikki CR-tyypit pysähtyvät); skriptitietue, parametri `custscript_siirto_ta_alustus_test_cr_id`
-  (Integer, 39 merkkiä: tarkista että NetSuite hyväksyy) ja käyttöönotto käsin.
+- [x] PR mergetty, sync (`main` = `66165d6`), ladattu 8.12.2026 kansioon `gbb-cr-processor`: `handler_siirto_ta_alustus.js`
+  (file 574272), `cr_dispatcher.js`, `cr_scheduler.js`; koot täsmäävät paikalliseen (CRLF) tavulleen. Skripti 1602
+  `customscript_gbb_siirto_ta_alustus_hanld`, käyttöönotto `customdeploy_gbb_siirto_ta_alustus_hanld` (Not Scheduled, Debug).
+- [ ] Testialustus (tavallinen, takautuva, duplikaatti). Huom. 8.12.: 1199:n 6 h -käyttöönotto `customdeploy1` on NOTSCHEDULED
+  eikä 1199 ole lokittanut 30.11. jälkeen, joten Pending-tilainen tyyppi 14 käsitellään vasta kuun 1. päivän ajossa
+  (`customdeploy_gbb_change_request_hdl_2`), ellei sitä ajeta suoraan skriptillä 1602. Käyttäjä palautti `customdeploy1`:n
+  tilaan SCHEDULED 8.12.; todenna ajot `scriptnote`sta (scripttype 1199) ennen kuin luotat 6 h -ajoon.
 - [ ] Jäi pois (käyttäjän päätös odottaa): `docs/scripts/cr_bike_snapshot.md:126` ei mainitse tyyppiä 14; cr-scripts-repon
   vanhentuneiksi ehdotetut `docs/superpowers/plans/`, `docs/ideas/`, `docs/investigations/2026-10-14-…csv`, README Known Issues.
 
@@ -413,7 +417,14 @@ molemmilla ajoituksilla (rekisteri päivitetty käsittelyssä tai kuun lopussa).
 
 Hubi lähettää työnantajasiirron alustuksen eikä kirjoita rekisteriin (myös aktivoinnin käyttäjäkenttäjono ohitetaan).
 Tuntematonta tyyppiä ajastin ei poimi, joten Hubi ei saa mennä tuotantoon ennen NetSuitea.
-- [ ] Kun T139–T141 ovat tuotannossa: issue kehittäjälle.
+- [x] Issue valmis kehittäjälle (tuoteomistaja 8.12.2026): runko luettavissa ilman muita repoja; tekniset kommentit
+  (14.10. ja 8.12.) poistettu. Sisältö: tausta, haluttu lopputulos, liiketoimintasäännöt, **rajapintakutsun malli**
+  (`POST …/record/v1/customrecord_subscrption_change_request`, sama osoite ja tunnistautuminen kuin konsernisiirron
+  `postCompanyTransferAdvanceNotification`; tyyppi `"14"`, `altname` `Siirto TA alustus - set:<uuden nipun id>`, uusi
+  sopimusnumero kenttään `custrecord_cr_former_hubspot_contract_id`, ei `group_transfer_reason`ia eikä verovapautta,
+  päättymispäivä `Europe/Helsinki`-ajassa), NetSuiten Error-syyt selkokielellä, Hubin kaksi rekisterireittiä
+  (aktivoinnin synkronointi, käyttäjäkenttien jono), hyväksymiskriteerit 1–7, julkaisu vasta tuoteomistajan luvalla.
+- [ ] Kun T139–T141 ovat tuotannossa: issue kehittäjälle. T139 ladattu tuotantoon 8.12.2026 (testialustus tekemättä); T140 ja T141 kesken.
 - [ ] Hubin julkaisun jälkeen: ensimmäisen Hubista tulleen alustuksen paketti tarkistetaan; T119 arkistoon.
 
 ### [ ] T143 — Voimaantulossa käyttäjäkentät Hubin rajapinnasta (idea, ei eräpäivää)

@@ -22,7 +22,7 @@ työnantajasiirtopaketteja (esim. CR:t 8272–8274, 7652–7654).
 ## Päätös
 
 1. **Hubi luo työnantajasiirrosta alustuksen (tyyppi 14)** eikä kirjoita rekisteriin siirron yhteydessä. Hubin työ on
-   GoByBike #1275 (kenttätaulukko issuen kommentissa 8.12.2026). Hubi julkaistaan vasta, kun tämän ADR:n NetSuite-osat
+   GoByBike #1275 (kenttätaulukko ja rajapintakutsun malli issuen rungossa, uusittu 8.12.2026). Hubi julkaistaan vasta, kun tämän ADR:n NetSuite-osat
    ovat tuotannossa: ajastin ei poimi tuntematonta tyyppiä, ja alustus jäisi Pending-tilaan.
 2. **Erillinen käsittelijä**, konsernisiirron alustuksen rinnakkainen, jotta CR-skriptit pysyvät symmetrisinä. Tyyppi 14
    rekisteröidään ajastimen valmisteleviin tyyppeihin ja dispatcheriin.
