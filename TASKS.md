@@ -30,6 +30,12 @@ arkistoon.
 | T135 | SR2-tuplat 16 pyörällä (konsernisiirrot 30.10.–30.11.): korjaus käsin, ensimmäinen ennen huhtikuun 2027 laskutusta |
 | T136 | 701 ei laskuta 4.12. aktivoituja tilan 2 pidennysrivejä (tarkista seuraavan 701-ajon jälkeen) |
 | T137 | Aktiivisen tilan 2 tulevaisuuden rivin lukijat: `findLeaseFee`, ADR 0022 -tarkistukset ja muut |
+| T138 | Poista KK2 ja KK4 netsuite-reporting-työkalusta (kauppakirjajonot, ei ajojen oikeellisuutta) |
+| T139 | Työnantajasiirron alustuksen käsittelijä, CR-tyyppi 14 (cr-scripts, ADR 0029) |
+| T140 | `cr_bike_register_apply`, tyyppi 1: verovapaus F ja käyttäjäkentät CR:ltä myös tyhjinä (cr-scripts, ADR 0029 k. 9, yhdessä T95:n kanssa) |
+| T141 | Siirtopäivän raporttiriviparin käyttäjäkentät oikealle työnantajalle (monthly-reporting, ADR 0029 k. 11) |
+| T142 | GoByBike #1275 kehittäjälle vasta, kun T139–T141 ovat tuotannossa |
+| T143 | Voimaantulossa käyttäjäkentät Hubin rajapinnasta (idea, ADR 0029 tunnettu rajoitus, ei eräpäivää) |
 | T73 | SR2 käsin jokaisen siirto- tai pakettiCR-ajon jälkeen (kunnes T71 on tuotannossa) |
 | T76 | Hyvitys-CR:ien jälkikorjaus: lisäveloitus 92,60 € (CR 6284) ja 5 lisähyvitystä 144,27 € (taloustiimi, Excel 7.12.) |
 | T77 | CR 7467 (Notion 1527, pyörä 46553, 7–9/2026): hyvitys käsin |
@@ -125,6 +131,8 @@ CR 7833 asettaa siirron 1.1.2027:lle, mutta Hubi vaihtoi rekisterin jo 9.11. ja 
 **Seuraus:** raportointi seuraa rekisteriä, laskutus sopimusrivejä/CR:ää. 1452 loi Warning-rivit ("Vastaavaa tilausriviä ei löytynyt"), jotka
 pidättävät työnantajan CSV:n; vanhan työnantajan rivit perivät väärän verovapauden ja kustannuspaikan (myös tammikuun Ended-rivi 189212).
 Korjattiin importeilla 08–10 ja jälkikäteen luotavilla CR:illä. Toistuu jokaisessa Hubissa tehdyssä siirrossa.
+**Korjaus päätetty 8.12.2026** ([ADR 0029](docs/adr/0029-tyonantajasiirron-alustus.md)): Hubi lähettää työnantajasiirron alustuksen
+(tyyppi 14) eikä kirjoita rekisteriin. Toteutus T139–T142; ei ehdi 1.1.2027 ajoon, joten siihen asti siirrot tarvitsevat käsin tehdyn CR:n.
 
 ### [ ] T120 — Kaksi päättävää CR:ää samalle pyörälle tuottaa kaksi Ended-riviä samalle kuulle (cr-scripts / monthly-reporting)
 
@@ -326,6 +334,52 @@ repon tarkistukset eivät viittaa `docs/rules`:iin).
 
 ## Sopimusrivit ja CR-käsittely
 
+### [ ] T139 — Työnantajasiirron alustuksen käsittelijä, CR-tyyppi 14 (cr-scripts)
+
+Päätökset: [ADR 0029](docs/adr/0029-tyonantajasiirron-alustus.md) k. 2–8 ja 10 (grill 8.12.2026). Erillinen käsittelijä
+`handler_konserni_alustus.js`:n rinnalle; tyyppi 14 ajastimen valmisteleviin tyyppeihin (`cr_scheduler.js:61`) ja
+dispatcheriin. Luo laskutushistoriasta hyvityksen (11) ja jälkiveloituksen (7) jo laskutetuille kuukausille ja aina
+tyypin 1 CR:n, jolle kopioidaan virallinen päättyminen ja uusi sopimusnumero. Tarkistaa kaiken ennen luontia, ja mikä
+tahansa puute (myös kesken kuun päivä ja jo olemassa oleva siirto, tila 3 mukaan lukien) vie alustuksen Erroriin.
+- [ ] Määrittely hyväksymiskriteereineen (käyttäjä), sitten sibling-change-työnkulku.
+- [ ] Hubin kenttätaulukko: GoByBike #1275, kommentti 8.12.2026.
+
+**Valmis kun** tuotannossa ja ensimmäinen testialustus (myös takautuva ja duplikaatti) on tuottanut oikean paketin tai Errorin.
+
+### [ ] T140 — `cr_bike_register_apply`, tyyppi 1: verovapaus F ja käyttäjäkentät CR:ltä myös tyhjinä (cr-scripts)
+
+[ADR 0029](docs/adr/0029-tyonantajasiirron-alustus.md) k. 9: tyypin 1 voimaantulossa rekisteriin verovapaus F sekä
+kustannuspaikka, henkilönumero ja lisätiedot CR:n arvoina, myös tyhjinä. Nykyään kustannuspaikka kirjoitetaan vain
+ei-tyhjänä, henkilönumeroa ja lisätietoja ei lainkaan. Koskee myös asiakaspalvelun käsin tekemiä tyypin 1 CR:iä.
+**Sama funktio ja sama `crType`-portti kuin T95:ssä**: määrittele ja toteuta samassa ajossa. Tyyppi 9 ei muutu.
+
+**Valmis kun** tyypin 1 CR:n käsittelyn jälkeen rekisterissä on F ja CR:n käyttäjäkentät, ja tyypin 9 käsittely ei muuta niitä.
+
+### [ ] T141 — Siirtopäivän raporttiriviparin käyttäjäkentät oikealle työnantajalle (monthly-reporting)
+
+[ADR 0029](docs/adr/0029-tyonantajasiirron-alustus.md) k. 11: `ue_reporting_item_transfers.js` (tyyppi 1) lukee
+nyt molemmille riveille verovapauden, kustannuspaikan, henkilönumeron ja lisätiedot rekisteristä Done-hetkellä, joten
+ajoituksesta riippuen toinen rivi saa väärän työnantajan arvot. Active/New ottaa ne tyypin 1 CR:ltä (verovapaus F),
+Ended kopioi ne vanhan työnantajan viimeisimmältä raporttiriviltä tälle pyörälle. Kulkee repon `docs/rules`-työnkulun
+kautta (Pyyntö → Tehty → Testattu → Selitys).
+
+**Valmis kun** tyypin 1 siirron rivipari kantaa vanhalla rivillä vanhan ja uudella rivillä uuden työnantajan arvot
+molemmilla ajoituksilla (rekisteri päivitetty käsittelyssä tai kuun lopussa).
+
+### [ ] T142 — GoByBike #1275 kehittäjälle vasta, kun T139–T141 ovat tuotannossa
+
+Hubi lähettää työnantajasiirron alustuksen eikä kirjoita rekisteriin (myös aktivoinnin käyttäjäkenttäjono ohitetaan).
+Tuntematonta tyyppiä ajastin ei poimi, joten Hubi ei saa mennä tuotantoon ennen NetSuitea.
+- [ ] Kun T139–T141 ovat tuotannossa: issue kehittäjälle.
+- [ ] Hubin julkaisun jälkeen: ensimmäisen Hubista tulleen alustuksen paketti tarkistetaan; T119 arkistoon.
+
+### [ ] T143 — Voimaantulossa käyttäjäkentät Hubin rajapinnasta (idea, ei eräpäivää)
+
+[ADR 0029](docs/adr/0029-tyonantajasiirron-alustus.md) tunnettu rajoitus: alustus on valokuva allekirjoitushetkestä,
+joten allekirjoituksen ja voimaantulon välissä Hubiin kirjattu kustannuspaikka tai henkilönumero pyyhkiytyy
+voimaantulossa. Korjaus: lue arvot voimaantulossa Hubin Orders-rajapinnasta (`/api/orders/v1`, haku pyörän
+tunnisteella). Tehdään vain, jos tapaus osoittautuu yleiseksi (uusi integraatiosuunta NetSuite → Hubi).
+
 ### [ ] T71 — Konsernisiirron klooni päättyy lähderivin loppuun (cr-scripts)
 
 Konsernisiirto (tyyppi 9, myös tyypin 13 kautta) päättää tavallisen rivin kloonin CR:n `end_date`:en (`handler_konserni.js:87`), joka on
@@ -378,6 +432,30 @@ ollut ennen 4.12.2026. Selvitä, mitkä lukijat lukevat rivejä vain `isinactive
 nämä rivit voimassa oleviksi. Ainakin: monthly-reportingin `ue_reporting_item_transfers.js` `findLeaseFee` (T121), ADR 0022:n ja ADR 0021 k. 5:n
 sopimusrivitarkistukset, SR2-kysely, status-sync 2.0 (1480), Payment Link (1479) ja `netsuite-reporting` (T107). Koodilukua; graphify-kysely ensin.
 **Valmis kun** jokaisesta lukijasta on kirjattu, ohittaako se rivit, ja vääriin tulkintoihin on tehty oma tehtävä.
+
+### [ ] T138 — Poista KK2 ja KK4 netsuite-reporting-työkalusta (cf-gbb-tools, ADR 0013 k. 13, ADR 0017)
+
+**Ehdotus 7.12.2026 (käyttäjä hyväksyi suunnan, määrittely ja grill vielä tekemättä).** Poikkeamaraportin tarkoitus on antaa
+asiakaspalvelun varmistaa, että NetSuitessa on kaikki kunnossa tulevaa kuukausiajoa ja laskutusajoa varten. KK2 ja KK4 lukevat vain
+kauppakirjan lähetysehtoja (`liab_settle_method`, `bill_of_sale_sent_to_user`, `no_bill_of_sale_to_user`, `all_lease_fees_paid`), joten
+kumpikaan ei kerro ajon oikeellisuudesta (*päätelty koodista*: `checks/kk2.ts`, `checks/kk4.ts`; ei todennettu, lukeeko jokin ajo
+`all_lease_fees_paid`-lippua).
+
+**Tilanne raportissa 7.12.2026 (tuotanto, `?fresh=1`):** 2 823 riviä, joista avoimia 1 363. KK4 837 ja KK2 331 (+1 kuitattu testipyörä)
+eli 1 168 riviä peittää muun raportin; ilman niitä avoimia on noin 195.
+- **KK4** = maksamattomien vuokralaskujen takia odottava kauppakirja. ADR 0013 k. 10: odotus päättyy itsestään. On seurantalista (ADR 0017
+  P18) ja perintää, jonka erääntyneiden laskujen työkalu jo näyttää. 318 pyörää päättyi 9/2025; LU1:n 94 rivistä 92 on samoja pyöriä.
+- **KK2** = tapa 8 ilman asiakaspalvelun päätöstä. 319/331 päättyi 4–6/2026 (touko 221). Kertapäätösjono, ei toistuva poikkeama.
+
+**Kaizen-peruste:** poistaa kaksi tarkistusta, ei lisää mitään. Samalla P18 toteutuu.
+
+**Mitä poisto koskettaa:**
+- cf-gbb-tools: `registry.ts`, `checks/kk2.ts`, `checks/kk4.ts` ja niiden testit; tuotannon kuittaukset (KK2: 1 testikuittaus) jäävät KV:hen kuolleina, tarkista siivous.
+- Tämä repo: `docs/poikkeamaraportointi-vaatimukset.md` (KK2, KK4; poistetut ehdokkaat -taulukkoon), ADR 0013 k. 13 (raportti asiakaspalvelulle), ADR 0017 (P2:n toimialalista: kauppakirja), T107:n laskenta (56 määriteltyä tarkistusta → 54).
+- Käsittelemättä jäävät pyörät: KK2:n 331 tapa 8 -pyörää eivät saa kauppakirjaa ennen päätöstä. **Erillinen kertapäätös koko joukolle** (asiakaspalvelu): lähetetäänkö kauppakirja (tapa korjataan CSV:llä) vai ei (esto). Ei kuuluu tähän tehtävään, mutta ei saa unohtua.
+
+**Seuraavat askeleet:** `/grill-with-docs` (koskee ADR:ää), käyttäjä määrittelee muutoksen, sitten sibling-change `mode: "change"`.
+**Valmis kun** KK2 ja KK4 ovat poissa tuotannon raportista, dokumentit vastaavat ja KK2-joukon kertapäätös on kirjattu (oma tehtävä, jos se halutaan seurantaan).
 
 ### [ ] T73 — SR2 käsin jokaisen siirto- tai pakettiCR-ajon jälkeen (kunnes T71 on tuotannossa)
 

@@ -476,6 +476,16 @@ Kirjanpitokausi jolle pyörän konsernisisäinen lunastus kuuluu. Se on aina se 
 päättyy — pidennetyllä pyörällä se kuukausi jona velvoitteet hoidettiin, ei alkuperäinen
 päättymiskuukausi. Myöhässä tunnistettu lunastus saa oman, menneen kautensa.
 
+## Siirtojen käsitteet
+
+### Työnantajasiirron alustus
+
+Hubin luoma muutospyyntö, joka kertoo NetSuitelle, että pyörä siirtyy toiselle työnantajalle.
+NetSuite johtaa siitä varsinaisen siirron ja jo laskutettujen kuukausien oikaisut. NetSuitessa
+nimi on *Siirto TA alustus*. Konsernisiirron vastine on **konsernisiirron alustus**.
+
+_Vältä_: muutosilmoitus (asiakkaan ilmoitus asiakaspalvelulle), ennakkoilmoitus
+
 ## Kuukausiraportoinnin käsitteet
 
 ### Raportointipäivä

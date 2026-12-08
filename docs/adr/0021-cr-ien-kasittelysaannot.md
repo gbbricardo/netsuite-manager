@@ -65,7 +65,9 @@ NetSuitesta 23.10.2026):
 
 11. **Siirto korvaa, ei kahdenna** (lisätty 26.10.2026, [ADR 0022](0022-laskutuksen-paattaminen-tai-tauotus.md), Q10). Siirron
     (tyypit 1 ja 9, myös tyypin 13 luomat) jälkeen pyörän jokainen jäljellä oleva kuukausi on katettu **täsmälleen kerran**
-    kummallakin nimikkeellä (30 ja 31) ja **samalla hinnalla kuin ennen siirtoa**. **Klooni ei korvaa pidennysrivejä**
+    kummallakin nimikkeellä (30 ja 31) ja **samalla hinnalla kuin ennen siirtoa**. *Tarkennus 8.12.2026 (ADR 0029):* sama hinta
+    koskee vuokraa (30) kaikissa siirroissa ja hallintamaksua (31) konsernisiirrossa; **työnantajasiirrossa (tyyppi 1)
+    hallintamaksu tulee uuden asiakkaan hinnastosta**, koska se on työnantajakohtainen sopimushinta. **Klooni ei korvaa pidennysrivejä**
     (*muutettu 4.12.2026*, grill-with-docs, T71): tavallisen rivin klooni päättyy lähderivin omaan loppupäivään, ei CR:n
     `end_date`:en, kuten tyypin 1 käsittelijässä 9.7.2026 alkaen. Huoltopidennyksen kuukaudet pysyvät pidennysriveillä
     (`custrecord_sta_is_prolongation_line` = T, `isinactive` = F): tuleva pidennysrivi siirtyy uudelle sopimukselle sellaisenaan,
