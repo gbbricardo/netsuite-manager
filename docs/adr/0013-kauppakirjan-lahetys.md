@@ -5,6 +5,7 @@
 - **Koskee:** `netsuite-send-bill-of-sale-pdf` (`customscript_gbb_mr_send_email_2`, internal id 1433, haku 793),
   `netsuite-br-lease-fees-check` (`customscript_gbb_lease_fee_check`, 1432, haku 796, lippu *kaikki vuokrat maksettu*)
 - **Luonne:** tavoitetila. Skripteihin ei tehdä muutoksia tämän ADR:n perusteella ilman erillistä päätöstä.
+- **Muutettu 9.12.2026:** k. 8 (tapa 9), uusi k. 14 (yrityksen maksama lunastus). Kohdan 14 toteutus on päätetty.
 - **Käsitteet:** [CONTEXT.md](../../CONTEXT.md) § *Kauppakirja* … *Virheellisesti lähetetty kauppakirja*
 - **Nykytila:** [löydös 6.10.2026](../../findings/2026-10-06-kauppakirja-nykytila.md)
 
@@ -41,7 +42,8 @@ lähetettyä kauppakirjaa ei voi perua, joten sääntö kirjataan ennen kuin aut
    odoteta (sama kuin [ADR 0010](0010-keskenkauden-lunastus.md)).
 8. **OOMI on poikkeus:** Oomin vastuu ([ADR 0009](0009-kauden-lopun-lunastus.md) k. 6) ei riitä.
    OOMI-pyörä saa kauppakirjan vain, jos työntekijä on maksanut lunastuksen GoByBikelle. Todiste on
-   lunastusmaksun maksupäivä pyörärekisterissä.
+   lunastusmaksun maksupäivä pyörärekisterissä. *Lisätty 9.12.2026:* tapa 9 `term_end_unpaid` (päättynyt maksamatta,
+   ADR 0009 k. 6 b) ei kuulu piiriin; kun maksu saapuu, tapa vaihtuu 1:ksi ja normaalit säännöt pätevät.
 9. **Ehto arvioidaan joka ajolla nykyisistä tiedoista.** Kun ehdot täyttyvät myöhemmin (lasku maksetaan,
    esto poistetaan, selvitystapa korjataan), kauppakirja lähtee silloin, myös takautuvasti.
    Automaatio lähettää kerran.
@@ -62,6 +64,12 @@ lähetettyä kauppakirjaa ei voi perua, joten sääntö kirjataan ennen kuin aut
     - pyörät, joiden omistuksen siirtymispäivä ei ole koittanut yli 30 päivää päättymisajankohdan jälkeen
 
     OOMI-pyörä ilman työntekijän maksua on normaali tila, eikä se kuulu raporttiin.
+14. **Yrityksen maksama lunastus ei saa kauppakirjaa** (lisätty 9.12.2026, grilling-istunto). Jos maksettu
+    lunastuslasku on yritysasiakkaalle (työnantaja, Oomi tai muu yritys) eikä työntekijälle, kauppakirjaa ei
+    lähetetä. Tämä tarkentaa kohdan 1 *työntekijän itse lunastama*. Koskee kaikkia pyöriä, ei vain OOMI-pyöriä,
+    ja vain 9.12.2026 jälkeen lähetettäviä: aiemmin lähetettyjä 108 kauppakirjaa (yritys maksoi, päättyneet
+    1.6.2026 alkaen) ei luokitella virheellisesti lähetetyiksi (kohta 12). Maksaja luetaan lunastuslaskun
+    asiakkaasta, joten uutta kenttää ei tarvita. Työntekijä maksaa Paylinkillä, jolloin lasku on henkilöasiakkaalle.
 
 ## Hylätyt vaihtoehdot
 

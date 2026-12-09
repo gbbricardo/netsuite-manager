@@ -11,6 +11,8 @@
   kuukaudet lasketaan Done-tilaisista pidennys-CR:istä, ja päivä on rajan ylittäneen CR:n sulkemispäivä.
 - **Tarkennettu:** [ADR 0014](0014-maksulinkin-korjaus-ja-yksinkertaistus.md) (26.10.2026). Kohta 6: tapa 1 vain, jos tapaa ei ole;
   1479:n tapa 3 tai 4 jää voimaan OOMI-pyörällä.
+- **Muutettu 9.12.2026:** kohta 6 koskee marraskuuhun 2026 asti päättyneitä OOMI-pyöriä ja maksettuja; uusi kohta
+  6 b (tapa 9 `term_end_unpaid`, OOMI-pyörä päättyy maksamatta). Muuttaa myös ADR 0015 k. 12:ta.
 - **Koskee:** vain **kauden lopun lunastusta** ([CONTEXT.md](../../CONTEXT.md)). Keskenkauden
   lunastus jatkuu ADR 0008:n mukaan.
 - **Tarkentaa:** [ADR 0004](0004-paatospaivan-kirjoittaa-ue.md) (ei koske kauden loppua),
@@ -104,6 +106,11 @@ tarpeettomaksi, siitä ei tehdä automaattisesti mitään. Se on asiakkaan ja ta
 
 ### 6. OOMI-pyörä merkitään lunastetuksi päättymiskuussa ilman maksua
 
+**Muutettu 9.12.2026 (grilling-istunto):** Oomi ei korvaa joulukuusta 2026 alkaen päättyvien pyörien
+maksamattomia lunastusmaksuja. Pyörä päättyy edelleen ilman maksua, mutta sen velvoitteita ei katsota
+hoidetuiksi. Uusi sääntö on kohdassa **6 b**. Alla oleva taulukko koskee marraskuuhun 2026 asti
+päättyneitä pyöriä ja joulukuusta alkaen niitä, joiden lunastusmaksu on maksettu tunnistuspäivään mennessä.
+
 Oomin kanssa on sovittu, että GoByBike veloittaa Oomilta maksamattomat lunastusmaksut. Siksi
 OOMI-pyörän velvoitteet katsotaan hoidetuiksi tunnistuspäivänä:
 
@@ -123,7 +130,52 @@ Myöhässä saapuva maksu **ei muuta mitään**, ei edes `paid_at`:ia. OOMI-pyö
 §5-tarkistus (`paid_at` ≠ `liab_settled_at` tavalla 1) rajaa OOMI-pyörät pois.
 
 Tapa 1 valittiin uuden arvon (esim. `oomi_term_end`) sijaan, koska se kuvaa sopimuksen mukaista
-tilannetta: lunastusmaksu maksetaan, ja maksajana on tarvittaessa Oomi.
+tilannetta: lunastusmaksu maksetaan, ja maksajana on tarvittaessa Oomi. *Peruste raukesi joulukuussa
+2026, ks. 6 b.*
+
+### 6 b. Joulukuusta 2026: OOMI-pyörä päättyy maksamatta tavalla 9 (lisätty 9.12.2026)
+
+Jos OOMI-pyörän lunastusmaksua ei ole maksettu tunnistuspäivään mennessä, pyörä on **päättynyt
+maksamatta** ([CONTEXT.md](../../CONTEXT.md)). Se päättyy kuten ennenkin, mutta sen velvoitteita ei ole hoidettu.
+
+| Kenttä | Arvo |
+|---|---|
+| `liab_settle_method` | 9 `term_end_unpaid` |
+| `liab_settled_at` | tyhjä |
+| `redemption_paid_at` | tyhjä |
+| `bike_status` | 2 |
+| `ic_redemption_dt`, `ic_redemption_pr` | tyhjä |
+
+1. **Sopimus päättyy, velvoitteet eivät ole hoidettu.** Tapa 9 riittää siihen, että pyörä merkitään lunastetuksi
+   tunnistuspäivänä ja laskutus ja raportointi päättyvät päättymisajankohtaan. Se ei ole todiste velvoitteista,
+   joten pyörä ei ole IC-lunastettavissa eikä saa kauppakirjaa. Tapa 9 on selvitystavoista ainoa, joka
+   päättää sopimuksen ilman hoidettuja velvoitteita.
+2. **Maksu vaihtaa tavan.** Kun lunastuksen maksutodiste saapuu (ADR 0015 k. 4), tapa vaihtuu 9 → 1 ja
+   `liab_settled_at` = maksupäivä samassa kirjoituksessa kuin `paid_at`. Pyörä on siitä alkaen tavallinen tapa 1
+   -pyörä: IC-päivä kirjoitetaan nykysäännöllä (`LAST_DAY(päättymisajankohta)`, voi osoittaa menneeseen kauteen;
+   taloustiimi hyväksyi 9.12.2026), ja kauppakirja lähtee ADR 0013:n ehdoilla. Tämä on tavan 9 ainoa automaattinen
+   muutos ja ainoa poikkeus siihen, että selvitystapaa ei kirjoiteta uudelleen.
+3. **Maksaja voi olla kuka tahansa.** Myös työnantajan tai Oomin maksama lasku vaihtaa tavan 9 → 1. Kuka
+   kauppakirjan saa, ratkaistaan ADR 0013:ssa.
+4. **Muut ulospääsyt ovat käsin.** Palautettu pyörä: asiakaspalvelu vaihtaa tavan 9 → 5 ja statuksen 3:ksi (kohta 7).
+   Luottotappioksi kirjattu pyörä jää tavalle 9; luottotappio on taloustiimin kirjanpidossa.
+5. **Automaatio ei peri.** Maksulinkkiskripti ohittaa pyörän, jolla on tapa, joten muistutusta ei lähde. Rästien
+   seuranta ja perintä ovat asiakaspalvelun ja taloustiimin asia; tapa 9 erottaa rästissä olevat pyörät yhdellä
+   ehdolla.
+6. **Päivämäärärajaa ei kirjoiteta sääntöön.** Sääntö koskee jokaista OOMI-pyörää, jonka vastuut kirjataan
+   käyttöönoton jälkeen. 9.12.2026 ei ollut yhtään Active-tilaista OOMI-pyörää ilman tapaa, jonka päättymiskuu
+   olisi mennyt. Syys–marraskuussa päättyneet maksamattomat pyörät (216) jäävät tavalle 1, koska Oomi korvaa ne.
+
+Hylätyt vaihtoehdot:
+
+- **Tapa jätetään tyhjäksi.** Maksulinkkiskripti ja jatkoskripti valitsevat pyörät, joilla ei ole tapaa, joten ne
+  käsittelisivät rästipyöriä. Tyhjä tapa tarkoittaa jo *ei vielä päätetty*.
+- **Tapa 1 pidetään ja rästi luetaan tyhjästä `paid_at`:sta.** Pyörä näyttäisi edelleen maksetulta.
+- **Kenttä `custrecord_gbb_redemption_status` (`payment_overdue`).** Kentällä on yli tuhat arvoa, mutta mikään
+  sisarrepo ei kirjoita sitä, eikä sen ylläpitäjää tiedetä. Tapa 1 jäisi silti väärin.
+- **Tapa pysyy 9:nä ja maksupäivä riittää.** Jokainen lukija (IC, kauppakirja, raportointi) tarvitsisi
+  erikoisehdon *tapa 9 + maksupäivä*, ja ADR 0015 k. 6 kieltää pelkän maksupäivän IC-laukaisijana. Vaihto 9 → 1
+  pitää poikkeuksen yhdessä kirjoittajassa.
 
 ### 7. Rajaus
 
@@ -131,6 +183,12 @@ Palautus kauden lopussa (status 3) on harvinainen ja tehdään käsin. Se ei kuu
 palautus tehdään muutospyynnöllä.
 
 ## Seuraukset
+
+- **Kohta 6 b (9.12.2026):** 51 joulukuussa päättynyttä OOMI-pyörää (tapa 1, `paid_at` tyhjä, kaikilla IC-päivä,
+  yksikään ei IC-käsitelty, yhdellekään ei kauppakirjaa; esim. B042751) korjataan CSV-importilla tapaan 9 ja
+  `liab_settled_at` tyhjäksi vasta, kun kirjasto ja 1480 on päivitetty. 1480 tyhjentää sen jälkeen niiden IC-päivän ja
+  -hinnan. Status pysyy 2:na, koska 1480:n statusvaihe kulkee vain eteenpäin. Ennen importtia taloustiimi ei
+  IC-käsittele näitä pyöriä.
 
 - **S4 (syyskuu, CSV):** 34 jumissa olevaa OOMI-pyörää saavat tavan 1 ja `liab_settled_at`:n
   ([`imports/2026-09-24-oomi-kauden-loppu/`](../../imports/2026-09-24-oomi-kauden-loppu/README.md)).

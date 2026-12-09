@@ -320,7 +320,7 @@ selvitystavasta ja statuksesta; tämä kenttä kertoo vain kuinka kauan tila on 
 | **Milloin** | heti kun velvoitteet on hoidettu (myös tilassa 2 ja myös tulevaan kauteen); saa osoittaa menneeseen kauteen ([ADR 0011](adr/0011-ic-paiva-velvoitteista.md)) |
 | **Write-once** | **ei.** Seuraa lähtötietoja, kunnes `ic_redemption_done` = T: jos päättymisajankohta muuttuu tai velvoitteet eivät enää ole hoidettu, IC-päivä ja `ic_redemption_pr` tyhjennetään ja kirjoitetaan uudelleen, kun ehdot täyttyvät. Done-merkinnän jälkeen ei muuteta koskaan |
 | **Omistaja** | status-sync 2.0 (1480) lokakuusta 2026 ([ADR 0007](adr/0007-status-sync-2-tasmaytysajo.md)); syyskuu 2026 ja sitä ennen CSV-import |
-| **Laukaisija** | asetettu selvitystapa (1–8). Pelkkä `redemption_paid_at` ei riitä ([ADR 0015](adr/0015-status-sync-2-tarkennukset.md) k6). IC-myynti ei ole ehto. `custrecord_gbb_ic_redemption_pr` tyhjennetään aina yhdessä IC-päivän kanssa |
+| **Laukaisija** | asetettu selvitystapa (1–8). Tapa 9 `term_end_unpaid` ei laukaise, ja sillä IC-päivä ja -hinta tyhjennetään kuten tyhjällä tavalla ([ADR 0009](adr/0009-kauden-lopun-lunastus.md) k. 6 b, 9.12.2026). Pelkkä `redemption_paid_at` ei riitä ([ADR 0015](adr/0015-status-sync-2-tarkennukset.md) k6). IC-myynti ei ole ehto. `custrecord_gbb_ic_redemption_pr` tyhjennetään aina yhdessä IC-päivän kanssa |
 
 Kenttä kuvaa milloin kausi päättyy **rahoittajan näkökulmasta** ja se on IC-lunastushinnan
 amortisaation katkaisukohta. Se seuraa päättymisajankohtaa, ei tunnistuspäivää — takautuvassa
@@ -685,7 +685,8 @@ Etukäteen maksettu lunastus (esim. 20.09.) saa `paid_at`:n heti, mutta tavan 1 
 | 1 `redemption_paid` | maksupäivä (`closedate`, ei `trandate`) |
 | 2 `redemption_extra_rent` | sen Done-tilaisen *pidennys*-CR:n `custrecord_cr_closed_date` Helsingin päivänä, jolla kattavuus täyttyy (= laskun luontipäivä; ADR 0012, ADR 0015 k5. Aiemmin maksupäivä) |
 | 3 `redemption_maint_budget`, 4 `redemption_down_payment` | päivä jona kattavuus todettiin (1479:n ajopäivä) |
-| 1, OOMI ilman maksua | tunnistuspäivä |
+| 1, OOMI ilman maksua | tunnistuspäivä (vain marraskuuhun 2026 asti päättyneet) |
+| 9 `term_end_unpaid` | tyhjä; kun maksu saapuu, tapa vaihtuu 1:ksi ja arvo = maksupäivä (ADR 0009 k. 6 b) |
 
 `custrecord_gbb_redemption_decided_at`:ia **ei lueta** kauden lopun lunastuksessa mihinkään.
 
@@ -708,6 +709,22 @@ ohittaa pyörän. Päättymisajankohta on viimeisen jatkokuukauden viimeinen pä
 `ic_redemption_dt` seuraa sitä. Käsin laskutettuja jatkoja ei lasketa mukaan.
 
 ### OOMI-pyörä
+
+> [!IMPORTANT]
+> **Muutettu 9.12.2026 ([ADR 0009](adr/0009-kauden-lopun-lunastus.md) k. 6 b).** Oomi ei korvaa joulukuusta 2026
+> alkaen. Alla oleva ensimmäinen taulukko koskee marraskuuhun 2026 asti päättyneitä maksamattomia ja kaikkia
+> tunnistuspäivään mennessä maksettuja. Maksamaton OOMI-pyörä saa tunnistuspäivänä tavan 9:
+>
+> | Kenttä | Arvo tunnistuspäivänä, ei maksua | Kun maksu saapuu |
+> |---|---|---|
+> | `custrecord_gbb_liab_settle_method` | 9 `term_end_unpaid` | 1 `redemption_paid` |
+> | `custrecord_gbb_liab_settled_at` | tyhjä | maksupäivä |
+> | `custrecord_gbb_redemption_paid_at` | tyhjä | maksupäivä |
+> | `custrecord_sta_bike_status` | 2 | 2 |
+> | `custrecord_gbb_ic_redemption_dt` | tyhjä | `LAST_DAY(päättymisajankohta)` |
+>
+> Vaihto 9 → 1 tapahtuu statuksesta riippumatta (ADR 0015 k. 12 poikkeus) ja on tavan 9 ainoa automaattinen muutos.
+> Palautus: käsin 9 → 5 ja status 3. Luottotappio jää tavalle 9. Kauppakirja: ADR 0013 k. 8 ja k. 14.
 
 | Kenttä | Arvo tunnistuspäivänä |
 |---|---|

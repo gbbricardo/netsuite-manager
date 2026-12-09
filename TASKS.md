@@ -36,6 +36,11 @@ arkistoon.
 | T141 | Siirtopäivän raporttiriviparin käyttäjäkentät oikealle työnantajalle (monthly-reporting, ADR 0029 k. 11) |
 | T142 | GoByBike #1275 kehittäjälle vasta, kun T139–T141 ovat tuotannossa |
 | T143 | Voimaantulossa käyttäjäkentät Hubin rajapinnasta (idea, ADR 0029 tunnettu rajoitus, ei eräpäivää) |
+| T144 | Kirjasto: tapa 9 `term_end_unpaid` päättää sopimuksen, ei todista velvoitteita (cr-scripts, ADR 0009 k. 6 b) |
+| T145 | 1480: OOMI ilman maksua → tapa 9; maksu vaihtaa 9 → 1; IC-vaihe ohittaa tavan 9 (rss2, ADR 0009 k. 6 b, ADR 0015 k. 12) |
+| T146 | lu8 ja ic4: tavan 9 rajaus (cf-gbb-tools) |
+| T147 | Kauppakirja: yritysasiakkaan maksama lunastuslasku → ei kauppakirjaa, kaikki pyörät (bill-of-sale, ADR 0013 k. 14) |
+| T148 | Joulukuun 51 OOMI-pyörää tapa 1 → 9 CSV:llä, vasta T144–T145:n jälkeen |
 | T73 | SR2 käsin jokaisen siirto- tai pakettiCR-ajon jälkeen (kunnes T71 on tuotannossa) |
 | T76 | Hyvitys-CR:ien jälkikorjaus: lisäveloitus 92,60 € (CR 6284) ja 5 lisähyvitystä 144,27 € (taloustiimi, Excel 7.12.) |
 | T77 | CR 7467 (Notion 1527, pyörä 46553, 7–9/2026): hyvitys käsin |
@@ -644,6 +649,54 @@ Vuokrarivi 71520 (item 30, 1.7.–31.10.2026) laskutettiin 7–10/2026 ja suljet
 ---
 
 ## Lunastus, maksulinkki ja jälkiveloitus
+
+### [ ] T144 — Kirjasto: tapa 9 `term_end_unpaid` (netsuite-subscrption-cr-scripts, `gbb-lib/gbb_lunastus_lib.js`)
+
+**Päätös 9.12.2026:** [ADR 0009](docs/adr/0009-kauden-lopun-lunastus.md) k. 6 b, CONTEXT § *Päättynyt maksamatta*. Listan arvo 9 todennettu NetSuitessa 9.12.
+Hyväksymiskriteerit:
+- [ ] `SELVITYSTAPA.TERM_END_UNPAID = 9`. Ei lisätä `MAKSUTTOMAT_SELVITYSTAVAT`-listaan.
+- [ ] `tunnistuspaiva` palauttaa päivän, kun velvoitteet on hoidettu **tai** tapa on 9 (nyt `:364` vaatii hoidettu).
+- [ ] `onkoVelvoitteetHoidettu` = epätosi, kun tapa 9 eikä `liab_settled_at`:ia eikä `paid_at`:ia; tosi, kun tapa 9 ja `paid_at`.
+- [ ] `kohdestatus(9)` = 2 (nykyinen oletushaara).
+- [ ] Testit edellisille; tavat 1–8 ennallaan. `VERSION` nousee.
+- [ ] Ladataan ennen T145:tä (1480 käyttää kirjastoa).
+- [x] 9.12. Toteutettu ja katselmoitu (kehitys 2 kierrosta, dokumentaatio 3), testit 155/155. PR [#20](https://github.com/GobybikeFinland/netsuite-subscrption-cr-scripts/pull/20) auki, commit `d49c30d`. 9.12.: tavan 9 pyöriä 0, joten lataus ei käännä yhtään statusta.
+- [x] 9.12. PR #20 yhdistetty, paikallinen `main` = origin (`6327442`).
+- [x] 9.12. 14:44 ladattu File Cabinetiin (`/SuiteScripts/gbb-lib/gbb_lunastus_lib.js`, tiedosto 470259). Koko 22 849 tavua = repon `main` (LF, versio 1.3.0); vanha 21 949. Sisältöä ei luettu NetSuitesta.
+- [ ] Tarkista seuraavan 1480-ajon lokista (`scriptnote`): `gbb_lunastus_lib=1.3.0`.
+
+### [ ] T145 — 1480: tapa 9 OOMI-haaraan, vaihto 9 → 1 ja IC-vaihe (netsuite-bike-redemption-status-sync-rss2)
+
+**Päätös 9.12.2026:** ADR 0009 k. 6 b, ADR 0015 k. 12 poikkeus. Vaatii T144:n.
+Hyväksymiskriteerit (`gbb_rss2_paatos.js`, `gbb_mr_redemption_sync2.js`):
+- [ ] Vaihe 2a: OOMI, tapa tyhjä, status 1, kauden loppu → `paid_at` täytetty: tapa 1 ja `liab_settled_at` = tunnistuspäivä (ennallaan); `paid_at` tyhjä: **tapa 9, `liab_settled_at` tyhjä**.
+- [ ] Tapa 9 ja `paid_at` täytetty (myös samassa ajossa vaiheessa 1 kirjoitettu), millä tahansa statuksella → tapa 1 ja `liab_settled_at` = `paid_at`.
+- [ ] Valintaan tapa 9 -pyörät, joilla `paid_at` on jo täytetty (keskeytynyt vaihto korjaantuu). Nykyinen valinta 1 (`:286-291`) kattaa jo `paid_at` tyhjä + maksutodiste.
+- [ ] Vaihe 4: tapa 9 käsitellään kuin tyhjä tapa → IC-päivä ja -hinta tyhjennetään, ellei `ic_redemption_done` = T. Valinta (`:317-319`) ottaa tapa 9 -pyörät, joilla IC-päivä on.
+- [ ] Vaihe 2b ei koske tapaa 9. Vaihe 3 ennallaan (vain eteenpäin).
+- [ ] Testit: tapa 9 ilman maksua → status 2, ei IC:tä; myöhästynyt maksu status 2 -pyörällä → tapa 1, `liab_settled_at` = maksupäivä, IC-päivä = `LAST_DAY(päättymisajankohta)`; OOMI maksettu → ennallaan; tapa 9 + IC-päivä → tyhjennys.
+
+### [ ] T146 — lu8 ja ic4: tavan 9 rajaus (cf-gbb-tools, `netsuite-reporting/checks`)
+
+**Päätös 9.12.2026:** ei uutta tarkistusta eikä rästilistaa; olemassa olevat eivät saa hälyttää tavasta 9.
+- [ ] lu8: `NOT IN (5, 8)` → `NOT IN (5, 8, 9)`.
+- [ ] ic4: tapa 9 rajataan pois.
+- [ ] Testit kummallekin. Ei riipu T144–T145:stä.
+
+### [ ] T147 — Kauppakirja: yritysasiakkaan maksama lunastus ei saa kauppakirjaa (netsuite-send-bill-of-sale-pdf)
+
+**Päätös 9.12.2026:** [ADR 0013](docs/adr/0013-kauppakirjan-lahetys.md) k. 14, kaikki pyörät, vain tulevat lähetykset.
+- [ ] Tapa 1: jos maksettu lunastuslasku (`fetchInvoiceRows`, `gbb-mr-send-bill-of-sale-pdf.js:238`) on yritysasiakkaalle (`customer.isperson = F`), pyörä ohitetaan `BOS_SKIP`-lokirivillä eikä kenttiä kirjoiteta.
+- [ ] Ennen kehitystä todennettava (päätelty, ei todennettu): Paylinkin kautta maksetun lunastuksen lasku on henkilöasiakkaalle. 9.12. data: yritys maksoi 125 pyörällä, joista 108 sai kauppakirjan (päättyneet 1.6. alkaen).
+- [ ] Testi. Ei riipu T144–T146:sta.
+
+### [ ] T148 — Joulukuun 51 OOMI-pyörää tapa 1 → 9 (CSV-import), vasta kun T144 ja T145 ovat tuotannossa
+
+**Päätös 9.12.2026:** ADR 0009 *Seuraukset*. 9.12.: 51 pyörää (esim. B042751), kaikilla IC-päivä, 0 IC-käsiteltyä, 0 kauppakirjaa.
+- [ ] Taloustiimille tiedoksi heti: näitä ei IC-käsitellä ennen importtia.
+- [ ] Kohde importtipäivänä uudelleen kyselyllä: OOMI, tapa 1, `paid_at` tyhjä, `subsc_end_date` ≥ 1.12.2026 (tarkista myös työnantajan lasku, ettei maksettua siirretä).
+- [ ] CSV: tapa 9, `liab_settled_at` tyhjäksi (puolipiste, DD.MM.YYYY).
+- [ ] Seuraavan 1480-ajon jälkeen: IC-päivä ja -hinta tyhjiä, status 2.
 
 ### [ ] T102 — Jälkiveloituksen kaksoislasku: korjaa `handler_jalki` ja `cr_scheduler` (cr-scripts, erillinen istunto), **ennen 10.12.**
 

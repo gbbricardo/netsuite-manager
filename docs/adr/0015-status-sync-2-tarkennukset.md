@@ -50,6 +50,9 @@ Tuoteomistajan linja (ADR 0014) on yksinkertainen skripti: yksi tehtävä, ei ra
 11. **Ajojärjestys:** Paylink-synkka → 2.0 (00:30) → extension (siirretään 03:00:aan). (Q19)
 12. **Vastuut kirjataan vain Active-pyörälle (status 1).** Status 2/3 tai tyhjä ilman tapaa on poikkeama, jonka
     raportointi nostaa esiin. Muuten esimerkiksi palautettu pyörä saisi tavan 1 lunastusmaksusta. (Q28)
+    *Poikkeus 9.12.2026 ([ADR 0009](0009-kauden-lopun-lunastus.md) k. 6 b): tavan 9 `term_end_unpaid` pyörällä
+    maksutodiste vaihtaa tavan 9 → 1 ja kirjoittaa `liab_settled_at` = maksupäivä statuksesta riippumatta. Tapa 9
+    ei laukaise IC-päivää (k. 6: tavat 1–8); jos IC-päivä on, se tyhjennetään kuten tyhjällä tavalla.*
 13. **Inaktiiviset rekisteritietueet rajataan pois**, kuten 1479:ssä. (Q29)
 
 ## Hylätyt vaihtoehdot

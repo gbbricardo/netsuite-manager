@@ -34,6 +34,7 @@ päättyessä 23.12.2026 tunnistuspäivä on 01.12.2026, ja pyörä merkitään 
 kuukausiraportointi ja laskutus ovat kyseisen kuukauden osalta käsitelleet sen normaalisti.
 
 Tunnistuspäivä ei yksin riitä: pyörän saa merkitä lunastetuksi vasta kun **velvoitteet on hoidettu**.
+Ainoa poikkeus on **päättynyt maksamatta** oleva OOMI-pyörä.
 
 ### Päätöspäivä
 
@@ -97,6 +98,15 @@ jo maksettu tai asiakaspalvelija olisi jo kirjannut päätöksen.
 
 Vuokrakausi on päättynyt ja pyörä on merkitty lunastetuksi. Laskutus ja kuukausiraportointi ovat
 päättyneet.
+
+### Päättynyt maksamatta
+
+OOMI-pyörä on lunastettu, mutta lunastusmaksua ei ole maksettu eikä velvoitteita ole hoidettu.
+Pyörä ei ole IC-lunastettavissa eikä saa kauppakirjaa. Kun maksu saapuu, velvoitteet on hoidettu
+maksupäivänä lunastusmaksulla, ja pyörä on tavallinen lunastettu pyörä. Jos pyörä palautetaan,
+se on palautettu. Luottotappioksi kirjattu pyörä jää päättyneeksi maksamatta.
+
+_Vältä_: Oomin vastuulla (ei enää joulukuusta 2026), maksettu
 
 ### IC-käsitelty
 
@@ -238,6 +248,9 @@ _Vältä_: maksulinkki (puhekieli, kelpaa), lasku
 Tapa jolla velvoitteet hoidettiin. Pyörällä on aina täsmälleen yksi selvitystapa: ensimmäinen tapa,
 joka yksin kattaa maksettavan loppulunastussumman. Lähteitä ei yhdistetä.
 
+Poikkeus on **päättynyt maksamatta**: se päättää sopimuksen, mutta kertoo, ettei velvoitteita ole
+hoidettu. Se on selvitystavoista ainoa, joka vaihtuu myöhemmin, kun maksu saapuu.
+
 ## Muut käsitteet
 
 ### Kauden lopun lunastus
@@ -290,12 +303,13 @@ joka kertoo tietuetta lukevalle että käsittely on ollut takautuva.
 Oomi-etuintegraation kautta toimitettu pyörä. Sen sopimus päättyy aina täsmälleen
 päättymisajankohtanaan eikä sitä jatketa hoitamattomien velvoitteiden vuoksi.
 
-Kauden lopun lunastuksessa OOMI-pyörän velvoitteet katsotaan hoidetuiksi tunnistuspäivänä, vaikka
-lunastusmaksua ei olisi maksettu: Oomi vastaa sopimuksen perusteella maksamattomista
-lunastusmaksuista. Pyörä merkitään lunastetuksi päättymiskuun ensimmäisenä päivänä, tai
-ensimmäisenä onnistuneena ajona sen jälkeen. Myöhässä saapuva lunastusmaksu ei muuta selvitystapaa
-eikä velvoitteiden hoitopäivää, toisin kuin muilla pyörillä. Maksupäivä kirjataan silti, koska se on
-maksun fakta ja ratkaisee kauppakirjan.
+Kauden lopun lunastuksessa OOMI-pyörä merkitään lunastetuksi päättymiskuun ensimmäisenä päivänä, tai
+ensimmäisenä onnistuneena ajona sen jälkeen, vaikka lunastusmaksua ei olisi maksettu. Jos maksua ei
+ole, pyörä on **päättynyt maksamatta**.
+
+Marraskuuhun 2026 asti päättyneiden OOMI-pyörien maksamattomat lunastusmaksut korvasi Oomi, joten
+niiden velvoitteet katsottiin hoidetuiksi tunnistuspäivänä ilman maksua. Joulukuusta 2026 alkaen
+Oomi ei korvaa, eikä maksamatonta OOMI-pyörää katsota hoidetuksi.
 
 Riittävän monta sääntöä poikkeaa, että OOMI on rinnakkainen prosessi eikä yksittäinen poikkeus.
 
@@ -371,8 +385,12 @@ asiakaspalvelu päättää pyöräkohtaisesti.
 Keskenkauden lunastuksessa muutospyyntö riittää todisteeksi velvoitteista myös kauppakirjaa
 varten: työntekijän maksua ei odoteta.
 
+Jos lunastusmaksun maksoi yritys (työnantaja, Oomi tai muu yritys) eikä työntekijä, pyörä ei saa
+kauppakirjaa. Sääntö koskee kaikkia pyöriä ja kauppakirjoja, jotka lähetetään 9.12.2026 jälkeen.
+
 OOMI-pyörä on poikkeus: Oomin vastuu ei riitä. OOMI-pyörä saa kauppakirjan vain, jos työntekijä
-on maksanut lunastuksen GoByBikelle. Todiste on lunastusmaksun maksupäivä.
+on maksanut lunastuksen GoByBikelle. Todiste on lunastusmaksun maksupäivä. **Päättynyt maksamatta**
+oleva pyörä ei saa kauppakirjaa, ennen kuin maksu saapuu.
 
 Historiallisen pyörän kauppakirjasta päätetään korjaamalla sen selvitystapa oikeaksi, minkä
 jälkeen normaalit säännöt pätevät.

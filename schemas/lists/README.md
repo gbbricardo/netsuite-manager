@@ -93,6 +93,7 @@ ID `3` drives monthly-reporting's Oomi separation and its Oomi end-date exemptio
 | 6 | bike_sold_to_competitor | name suffix ` - 2B` / ` - 2B uusi TA` + status 2 |
 | 7 | bike_stolen_or_destroyed | name contains `vakuutus` + status 2 |
 | 8 | historical_unknown | Not set by `handler_lunastus`. Added after the 17.09. export (seen in live NetSuite 9.11.2026): marks bikes whose end was settled before the redemption fields existed. The writer is not verified here; see the status-sync 2.0 build guide |
+| 9 | term_end_unpaid | Not set by `handler_lunastus`. Created 9.12.2026 (verified by query the same day). OOMI bike Redeemed at end of term without payment; liabilities **not** settled. Intended writer: status-sync 2.0 (1480); no script writes it yet |
 
 Writer rules differ by writer. `handler_lunastus` (type-2 CR) **always overwrites** this field and
 `custrecord_gbb_liab_settled_at` with the CR's created date (ADR 0008 rule 1, ADR 0010 k. 4, H5/H6;
