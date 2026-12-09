@@ -675,6 +675,11 @@ Hyväksymiskriteerit (`gbb_rss2_paatos.js`, `gbb_mr_redemption_sync2.js`):
 - [ ] Vaihe 4: tapa 9 käsitellään kuin tyhjä tapa → IC-päivä ja -hinta tyhjennetään, ellei `ic_redemption_done` = T. Valinta (`:317-319`) ottaa tapa 9 -pyörät, joilla IC-päivä on.
 - [ ] Vaihe 2b ei koske tapaa 9. Vaihe 3 ennallaan (vain eteenpäin).
 - [ ] Testit: tapa 9 ilman maksua → status 2, ei IC:tä; myöhästynyt maksu status 2 -pyörällä → tapa 1, `liab_settled_at` = maksupäivä, IC-päivä = `LAST_DAY(päättymisajankohta)`; OOMI maksettu → ennallaan; tapa 9 + IC-päivä → tyhjennys.
+- [x] 9.12. Toteutettu ja katselmoitu (kehitys 2 kierrosta, dokumentaatio 2), testit 75/75. Uusi vaihe 1b (9 → 1), 2a haarautuu maksun mukaan, vaihe 4 ohittaa tavan 9, valinta M laajennettu. PR [#7](https://github.com/GobybikeFinland/netsuite-bike-redemption-status-sync/pull/7), commit `08c3f45`. Valinnan M SQL ajettu NetSuitessa lukukyselynä 9.12.: kelpaa, 1 osuma.
+- [x] 9.12. PR #7 yhdistetty (squash), paikallinen `master` = origin (`22e7edf`).
+- [x] 9.12. 15:42 ladattu File Cabinetiin (`/SuiteScripts/gbb-redemption-sync-2/`): `gbb_mr_redemption_sync2.js` 31 044 tavua (tiedosto 499674), `gbb_rss2_paatos.js` 26 103 tavua (499675) = repon `master` (LF). Sisältöä ei luettu NetSuitesta.
+- [ ] Tarkista 10.12. 1480-ajon `run complete` -rivillä (`scriptnote`) laskurit `tapa9`/`tapa9to1` (0 on oikein, jos uusia ei ole).
+- [x] 9.12. Vanhentuneet: 1440:n kolme dokumenttia poistetaan ja linkit korjataan, PR [#8](https://github.com/GobybikeFinland/netsuite-bike-redemption-status-sync/pull/8) auki (`795b225`). `docs/superpowers/` jää (1458:n selvitys, 1458 tuotannossa).
 
 ### [ ] T146 — lu8 ja ic4: tavan 9 rajaus (cf-gbb-tools, `netsuite-reporting/checks`)
 
@@ -682,13 +687,21 @@ Hyväksymiskriteerit (`gbb_rss2_paatos.js`, `gbb_mr_redemption_sync2.js`):
 - [ ] lu8: `NOT IN (5, 8)` → `NOT IN (5, 8, 9)`.
 - [ ] ic4: tapa 9 rajataan pois.
 - [ ] Testit kummallekin. Ei riipu T144–T145:stä.
+- [x] 9.12. Toteutettu (kehitys 2 kierrosta, dokumentaatio 1), `npm test` 1422/1422. lu8 `NOT IN (5, 8, 9)`, ic4 `<> 9`, ARCHITECTURE.md päivitetty. Muita tavasta 9 väärin hälyttäviä tarkistuksia ei löytynyt (päätelty SQL:stä). PR [#71](https://github.com/GobybikeFinland/cf-gbb-tools/pull/71) → `dev` (`368ce02`, pohja `origin/dev` 133f31b).
+- [x] 9.12. PR #71 yhdistetty `dev`:iin, paikallinen `dev` = origin (`0b762e6`).
+- [ ] Tuotantoon seuraavassa dev → master -PR:ssä.
+- [ ] Päätä 9.12. `staleCandidates`: cf-gbb-toolsin omat `docs/adr/0001–0007` (sovelluksen ratkaisut, ei netsuite-managerissa; numerot 0006/0007 menevät sekaisin netsuite-managerin kanssa).
 
 ### [ ] T147 — Kauppakirja: yritysasiakkaan maksama lunastus ei saa kauppakirjaa (netsuite-send-bill-of-sale-pdf)
 
 **Päätös 9.12.2026:** [ADR 0013](docs/adr/0013-kauppakirjan-lahetys.md) k. 14, kaikki pyörät, vain tulevat lähetykset.
 - [ ] Tapa 1: jos maksettu lunastuslasku (`fetchInvoiceRows`, `gbb-mr-send-bill-of-sale-pdf.js:238`) on yritysasiakkaalle (`customer.isperson = F`), pyörä ohitetaan `BOS_SKIP`-lokirivillä eikä kenttiä kirjoiteta.
-- [ ] Ennen kehitystä todennettava (päätelty, ei todennettu): Paylinkin kautta maksetun lunastuksen lasku on henkilöasiakkaalle. 9.12. data: yritys maksoi 125 pyörällä, joista 108 sai kauppakirjan (päättyneet 1.6. alkaen).
+- [x] 9.12. Todennettu: Paylinkin (Completed, SO-tyyppi 3/4) laskuista 11 818 on henkilöasiakkaalle, 1 yritysasiakkaalle: *TEMP customer* (B046480, 17.9.2026, kauppakirja lähetetty; TEMP customerilla kaikkiaan 6 lunastuslaskua 5–9/2026). Käyttäjän päätös 9.12.: ei poikkeusta, TEMP customer -pyörä ohitetaan kuten muutkin yrityslaskut (kauppakirja tarvittaessa käsin). 9.12. data: yritys maksoi 125 pyörällä, joista 108 sai kauppakirjan (päättyneet 1.6. alkaen).
 - [ ] Testi. Ei riipu T144–T146:sta.
+- [x] 9.12. Toteutettu (kehitys 2 kierrosta, dokumentaatio 2), `npm test` 29/29: `fetchInvoiceRows` hakee `customer.isperson`, `resolveBillOfSalePrice` ohittaa syyllä `company_payer` (myös kun arvo puuttuu). PR [#4](https://github.com/GobybikeFinland/netsuite-send-bill-of-sale-pdf/pull/4) (`21ebffa`). Kysely ajettu NetSuitessa 9.12. B046480:lle: `isperson` palautuu muodossa 'F'.
+- [x] 9.12. PR #4 yhdistetty, paikallinen `master` = origin (`0978dcc`).
+- [x] 9.12. Ladattu File Cabinetiin, koot todennettu `file`-taulusta: `gbb-mr-send-bill-of-sale-pdf.js` 16 781 tavua (file 539156), `lib_bill_of_sale.js` 8 512 tavua (file 539157).
+- [ ] Seuraavan kauppakirja-ajon lokista: ajo ilman virhettä; yrityksen maksamalla pyörällä `BOS_SKIP … reason=company_payer`.
 
 ### [ ] T148 — Joulukuun 51 OOMI-pyörää tapa 1 → 9 (CSV-import), vasta kun T144 ja T145 ovat tuotannossa
 
