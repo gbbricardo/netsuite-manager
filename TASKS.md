@@ -53,7 +53,6 @@ arkistoon.
 | T106 | cf-gbb-tools: tilaan 3 jäänyt CR ei hälytä eikä näy (erillinen istunto) |
 | T107 | netsuite-reporting-työkalusta puuttuu 24 määritellyistä 56 tarkistuksesta (cf-gbb-tools, erillinen istunto, T51:n jatko) |
 | P-1.12 | **Kuukausiajoprojekti 1.12.2026** (pidennys → CR → RI → warning → CSV): [`docs/kuukausiajo-2026-12-projekti.md`](docs/kuukausiajo-2026-12-projekti.md), vaihe 0 tänään |
-| T108 | Extension 2.0 (1437): ajastus päälle tai päätös siirrosta joulukuulle, **eräpäivä 30.11.** |
 | T110 | Kauppakirjat, jotka lähtivät nettohinnalla 5.–11.11.: uusintalähetys vain päätöksellä (146 kpl, ei eräpäivää, päättäjä ei tavoitettavissa) |
 | T114 | B036718 (Erik Halttunen): sopimusrivit ja rekisteri tehty käsin 23.11., taloustiimi tekee IC-ketjun ja FAM-erän; sen jälkeen tarkistukset, **ennen 1.12. kuukausiajoa** |
 | T83 | cf-gbb-tools: "Huoltohyvitys lunastushinnasta" -kenttä pyörärekisterityökaluun (erillinen istunto, ei takarajaa) |
@@ -706,6 +705,11 @@ Hyväksymiskriteerit (`gbb_rss2_paatos.js`, `gbb_mr_redemption_sync2.js`):
 ### [ ] T148 — Joulukuun 51 OOMI-pyörää tapa 1 → 9 (CSV-import), vasta kun T144 ja T145 ovat tuotannossa
 
 **Päätös 9.12.2026:** ADR 0009 *Seuraukset*. 9.12.: 51 pyörää (esim. B042751), kaikilla IC-päivä, 0 IC-käsiteltyä, 0 kauppakirjaa.
+- [x] 9.12. Esitarkistus SuiteQL:llä (OOMI = `custrecord_sta_bike_order_type` 3, kuten 1480): 51 pyörää, `subsc_end_date` 2.–31.12.2026, kaikilla
+  `liab_settled_at` 1.12., IC-päivä 31.12., `ic_redemption_done` F, kauppakirja F. IC-hinta -1 kolmella (B038361, B044893, B041686). Item 46 -laskuja 0.
+  Paylink: 49 tilassa 6 *Pending payment*, B040206 ja B045053 tilassa 7 *Payment cancelled* (`deleted` 8.12.), eli maksua ei kenelläkään.
+- [x] 9.12. Järjestys sovittu: import vasta 10.12., kun T144:n ja T145:n lokitarkistus on tehty. Muistio käyttäjän kalenterissa 10.12. klo 9.
+  Import: Custom Record, Update, `Run Server SuiteScript and Trigger Workflows` pois, ensin testirivi (esim. B042751): tyhjeneekö `liab_settled_at`.
 - [ ] Taloustiimille tiedoksi heti: näitä ei IC-käsitellä ennen importtia.
 - [ ] Kohde importtipäivänä uudelleen kyselyllä: OOMI, tapa 1, `paid_at` tyhjä, `subsc_end_date` ≥ 1.12.2026 (tarkista myös työnantajan lasku, ettei maksettua siirretä).
 - [ ] CSV: tapa 9, `liab_settled_at` tyhjäksi (puolipiste, DD.MM.YYYY).
@@ -784,15 +788,6 @@ määritelty 56, koodissa 32, **puuttuu 24**. Ei todennettu: vastaako olemassa o
 - [ ] Tarkista olemassa olevien 32 sisältö ehtoihin nähden (otanta tai kaikki).
 - [ ] Lisää vertailu testiksi: jokainen määrittelyn ID on rekisterissä tai merkitty poistetuksi, ettei aukko avaudu uudelleen.
 **Valmis kun** jokainen määrittelyn tarkistus on rekisterissä tai poistettu määrittelystä, ja ID-vertailutesti menee läpi.
-
-### [ ] T108 — Extension 2.0 (1437): ota ajastus käyttöön tai päätä sen siirto joulukuulle, **eräpäivä 30.11.2026**
-
-Skripti ajaa kerran kuussa tuotantokirjoituksilla. Tuotantodeploymentin `customdeploy_gbb_sub_extension` ajastus **ei ole päällä** (käyttäjä 10.11.2026).
-Marraskuun kohortti ajettiin 4.11. (T61, arkistossa). Ajastus on päättämättä: Monthly, päivä 10, klo 03:00, tai ajastuksen siirto joulukuulle.
-- [ ] Päätä ajastus.
-- [ ] Aseta ajastus UI:ssa ja tarkista, että parametrit ovat tyhjät ja neljä vanhaa parametria on poistettu (SuiteQL ei näytä kumpaakaan).
-
-**Valmis kun** ajastus on päätetty ja asetettu, ja sen ajo näkyy `scriptnote`ssa (`scripttype = 1437`) summary-rivinä. **Eräpäivä 30.11.2026**, ettei joulukuun ajo jää väliin.
 
 ### [ ] T110 — Kauppakirjat nettohinnalla 5.–11.11.2026: uusintalähetys vain päätöksellä (ei eräpäivää)
 

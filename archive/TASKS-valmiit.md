@@ -8,10 +8,37 @@
 > T73:n SR2-lokiote **ei** ole täällä, koska se kuuluu avoimen T73:n alle TASKS.md:ssä. Tehtävien "valmis"-tila on kirjauksen hetken tila: tarkista
 > NetSuitesta, ennen kuin nojaat siihen. Rivit, joissa lukee "T61 ajo 10.11." tms., ovat ajan tasalla vain 9.10.
 
+## 9.12.2026 — T108 suljettu
+
+### [x] T108 — Extension 2.0 (1437): ota ajastus käyttöön tai päätä sen siirto joulukuulle — **suljettu 9.12.2026 käyttäjän päätöksellä**
+
+**Tulos:** käyttäjä päätti 9.12.2026, ettei toistuvaa ajoa tehdä. Alkuperäinen ajastuksen asettamisen
+valmistumisehto poistuu tällä päätöksellä. Joulukuun ajo ei jäänyt väliin: se tehtiin käsin 1.12.2026
+deploymentilla `customdeploy_gbb_sub_extension`, `dry_run = F`, `bike_id` tyhjä, noin klo 01.24 Helsingissä
+(lokissa 30.11. noin 15.24). Summary: 332 ehdokasta, 332 luotua CR:ää, virheet ja muut virhelaskurit 0.
+Jälkitarkistus G3: 332/332 CR:ää Done, yksi lasku per pyörä, tuplia 0, `subsc_end_date` 31.12.2026.
+Lähde: [kuukausiajoprojektin ajoloki ja G3](../docs/kuukausiajo-2026-12-projekti.md), kirjattu ja todennettu 1.12.
+9.12. tuore lokitarkistus epäonnistui MCP-yhteysvirheeseen; deploymentin ajastustilaa tai vanhojen parametrien
+poistoa ei varmennettu uudelleen eikä NetSuite-asetuksia muutettu tässä istunnossa.
+
+**Alkuperäinen tehtävä (historia):**
+Skripti ajaa kerran kuussa tuotantokirjoituksilla. Tuotantodeploymentin `customdeploy_gbb_sub_extension` ajastus **ei ole päällä** (käyttäjä 10.11.2026).
+Marraskuun kohortti ajettiin 4.11. (T61, arkistossa). Ajastus on päättämättä: Monthly, päivä 10, klo 03:00, tai ajastuksen siirto joulukuulle.
+- [x] Päätä ajastus. — 9.12.2026: toistuvaa ajoa ei tehdä.
+- [x] Aseta ajastus UI:ssa ja tarkista, että parametrit ovat tyhjät ja neljä vanhaa parametria on poistettu (SuiteQL ei näytä kumpaakaan).
+  — Ajastuksen asettaminen peruttu käyttäjän päätöksellä 9.12.; tuotantoajon `dry_run = F` ja tyhjä `bike_id`
+  kirjattu 1.12. projektissa. Vanhojen parametrien poistoa ei tässä todennettu; sitä ei pidetä sulkemisen ehtona,
+  koska toistuvaa ajoa ei oteta käyttöön ja joulukuun tuotantoajo onnistui.
+
+**Alkuperäinen valmistumisehto:** ajastus on päätetty ja asetettu, ja sen ajo näkyy `scriptnote`ssa
+(`scripttype = 1437`) summary-rivinä. Eräpäivä 30.11.2026, ettei joulukuun ajo jää väliin.
+**Sulkemisperuste:** ajastusvaatimus peruttu 9.12. käyttäjän päätöksellä, joulukuun käsiajo ja tulos dokumentoitu 1.12.
+
 ## Tehtävä-ID-hakemisto (valmiit)
 
 | ID | Otsikko |
 |---|---|
+| T108 | Extension 2.0 (1437): joulukuun käsiajo tehty 1.12.; toistuvaa ajoa ei tehdä — **suljettu 9.12.2026 käyttäjän päätöksellä** |
 | T75 | cr-scripts: jälkiveloituksessa osarivi ohitetaan rivien ulkopuolella, hinnat sentin tarkkuudella — **valmis 7.12.2026 (PR #18, 16 635 osariviä merkitty)** |
 | T70 | monthly-reportingin sääntödokumentit: ensisijainen lähde on netsuite-manager — **korvattu 4.12.2026: `docs/rules` pysyy monthly-reportingin kehityskanavana, merkintää ei lisätä; jatko T134** |
 | V7–V8 | OOMI-vuokrahintojen alihanke: juurisyy ja pienet siivottavat — **suljettu 4.12.2026: Fleet-raporttien tuplarivi todennettu, ryhmä A 206/206; alihanke valmis (V1–V9)** |

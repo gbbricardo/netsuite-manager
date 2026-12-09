@@ -6,6 +6,13 @@
 
 Tämä dokumentti kertoo **missä mennään**. Suunnitelma kertoo mitä tehdään ja säännöt miksi.
 
+**9.12.2026 — pidennysajo 1437 (T108 suljettu):** käyttäjän päätös: toistuvaa ajoa ei tehdä.
+Joulukuun tuotantoajo tehtiin käsin 1.12.2026 noin klo 01.24 Helsingissä: 332 CR:ää, virheitä 0;
+jälkitarkistuksessa 332/332 Done ja yksi lasku per pyörä, tuplia 0.
+Lähde: [kuukausiajoprojektin aiemmin todennettu ajoloki ja G3](kuukausiajo-2026-12-projekti.md#vaihe-1--pidennysajo-1437-112-status-syncin-jälkeen).
+MCP-yhteys ei toiminut 9.12., joten lokeja tai deploymentin ajastustilaa ei varmennettu uudelleen.
+T108 on [arkistossa](../archive/TASKS-valmiit.md); ajastuksen asettaminen ei ole enää valmistumisehto.
+
 > [!IMPORTANT]
 > **17.11.2026: huoltohyvitys kulutetaan lunastuslinkin lähetyksessä** ([ADR 0027](adr/0027-huoltohyvityksen-kaytto-lunastusmaksupyynnossa.md), T111).
 > 1479 muuttaa nyt `custrecord_sta_maintenance_sum`-kenttää ja kirjoittaa uuden `custrecord_gbb_eredem_payable_net`-kentän;
