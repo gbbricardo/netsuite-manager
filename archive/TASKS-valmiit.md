@@ -8,6 +8,45 @@
 > T73:n SR2-lokiote **ei** ole täällä, koska se kuuluu avoimen T73:n alle TASKS.md:ssä. Tehtävien "valmis"-tila on kirjauksen hetken tila: tarkista
 > NetSuitesta, ennen kuin nojaat siihen. Rivit, joissa lukee "T61 ajo 10.11." tms., ovat ajan tasalla vain 9.10.
 
+## 10.12.2026 — T144 ja T145 valmiit
+
+**Todiste:** 1480:n ensimmäinen ajo latausten jälkeen, 10.12. klo 00.31 Helsinkiä (`scriptnote`, loki 9.12. 14:31–14:35).
+Valintarivi: `gbb_lunastus_lib=1.3.0`, `valittu=M:24,V:370,O:0,J:216,S:18,I:3925`. `run complete`: `kirjoitettu=24`, `tapa1=8`, `tapa_oomi=0`,
+`tapa9=0 tapa9to1=0`, `status2=8`, `ic_asetettu=8`, `virheet=0`. Lokissa ei ERROR-rivejä. Tavan 9 pyöriä rekisterissä 0, joten 0 on oikein.
+Tavan 9 haaroja (2a ilman maksua, 1b vaihto 9 → 1, vaihe 4) ei ole vielä ajettu tuotannossa; ensimmäinen todiste tulee T148:n importin jälkeen (TASKS.md, T148).
+Hyväksymiskriteerit on todennettu PR-katselmoinnissa ja yksikkötesteissä, ei NetSuitessa.
+
+### [x] T144 — Kirjasto: tapa 9 `term_end_unpaid` (netsuite-subscrption-cr-scripts, `gbb-lib/gbb_lunastus_lib.js`) — **valmis 10.12.2026**
+
+**Päätös 9.12.2026:** [ADR 0009](../docs/adr/0009-kauden-lopun-lunastus.md) k. 6 b, CONTEXT § *Päättynyt maksamatta*. Listan arvo 9 todennettu NetSuitessa 9.12.
+Hyväksymiskriteerit (toteutettu PR #20:ssä, testit 155/155):
+- [x] `SELVITYSTAPA.TERM_END_UNPAID = 9`. Ei lisätä `MAKSUTTOMAT_SELVITYSTAVAT`-listaan.
+- [x] `tunnistuspaiva` palauttaa päivän, kun velvoitteet on hoidettu **tai** tapa on 9 (nyt `:364` vaatii hoidettu).
+- [x] `onkoVelvoitteetHoidettu` = epätosi, kun tapa 9 eikä `liab_settled_at`:ia eikä `paid_at`:ia; tosi, kun tapa 9 ja `paid_at`.
+- [x] `kohdestatus(9)` = 2 (nykyinen oletushaara).
+- [x] Testit edellisille; tavat 1–8 ennallaan. `VERSION` nousee.
+- [x] Ladataan ennen T145:tä (1480 käyttää kirjastoa). Kirjasto 14:44, 1480 15:42 9.12.
+- [x] 9.12. Toteutettu ja katselmoitu (kehitys 2 kierrosta, dokumentaatio 3), testit 155/155. PR [#20](https://github.com/GobybikeFinland/netsuite-subscrption-cr-scripts/pull/20) auki, commit `d49c30d`. 9.12.: tavan 9 pyöriä 0, joten lataus ei käännä yhtään statusta.
+- [x] 9.12. PR #20 yhdistetty, paikallinen `main` = origin (`6327442`).
+- [x] 9.12. 14:44 ladattu File Cabinetiin (`/SuiteScripts/gbb-lib/gbb_lunastus_lib.js`, tiedosto 470259). Koko 22 849 tavua = repon `main` (LF, versio 1.3.0); vanha 21 949. Sisältöä ei luettu NetSuitesta.
+- [x] 10.12. Tarkistettu 1480-ajon lokista (`scriptnote`): `gbb_lunastus_lib=1.3.0`.
+
+### [x] T145 — 1480: tapa 9 OOMI-haaraan, vaihto 9 → 1 ja IC-vaihe (netsuite-bike-redemption-status-sync-rss2) — **valmis 10.12.2026**
+
+**Päätös 9.12.2026:** ADR 0009 k. 6 b, ADR 0015 k. 12 poikkeus. Vaatii T144:n.
+Hyväksymiskriteerit (`gbb_rss2_paatos.js`, `gbb_mr_redemption_sync2.js`; toteutettu PR #7:ssä, testit 75/75):
+- [x] Vaihe 2a: OOMI, tapa tyhjä, status 1, kauden loppu → `paid_at` täytetty: tapa 1 ja `liab_settled_at` = tunnistuspäivä (ennallaan); `paid_at` tyhjä: **tapa 9, `liab_settled_at` tyhjä**.
+- [x] Tapa 9 ja `paid_at` täytetty (myös samassa ajossa vaiheessa 1 kirjoitettu), millä tahansa statuksella → tapa 1 ja `liab_settled_at` = `paid_at`.
+- [x] Valintaan tapa 9 -pyörät, joilla `paid_at` on jo täytetty (keskeytynyt vaihto korjaantuu). Nykyinen valinta 1 (`:286-291`) kattaa jo `paid_at` tyhjä + maksutodiste.
+- [x] Vaihe 4: tapa 9 käsitellään kuin tyhjä tapa → IC-päivä ja -hinta tyhjennetään, ellei `ic_redemption_done` = T. Valinta (`:317-319`) ottaa tapa 9 -pyörät, joilla IC-päivä on.
+- [x] Vaihe 2b ei koske tapaa 9. Vaihe 3 ennallaan (vain eteenpäin).
+- [x] Testit: tapa 9 ilman maksua → status 2, ei IC:tä; myöhästynyt maksu status 2 -pyörällä → tapa 1, `liab_settled_at` = maksupäivä, IC-päivä = `LAST_DAY(päättymisajankohta)`; OOMI maksettu → ennallaan; tapa 9 + IC-päivä → tyhjennys.
+- [x] 9.12. Toteutettu ja katselmoitu (kehitys 2 kierrosta, dokumentaatio 2), testit 75/75. Uusi vaihe 1b (9 → 1), 2a haarautuu maksun mukaan, vaihe 4 ohittaa tavan 9, valinta M laajennettu. PR [#7](https://github.com/GobybikeFinland/netsuite-bike-redemption-status-sync/pull/7), commit `08c3f45`. Valinnan M SQL ajettu NetSuitessa lukukyselynä 9.12.: kelpaa, 1 osuma.
+- [x] 9.12. PR #7 yhdistetty (squash), paikallinen `master` = origin (`22e7edf`).
+- [x] 9.12. 15:42 ladattu File Cabinetiin (`/SuiteScripts/gbb-redemption-sync-2/`): `gbb_mr_redemption_sync2.js` 31 044 tavua (tiedosto 499674), `gbb_rss2_paatos.js` 26 103 tavua (499675) = repon `master` (LF). Sisältöä ei luettu NetSuitesta.
+- [x] 10.12. Tarkistettu 1480-ajon `run complete` -rivillä (`scriptnote`): `tapa9=0 tapa9to1=0`, `virheet=0` (uusia ei ollut, 0 on oikein).
+- [x] 9.12. Vanhentuneet: 1440:n kolme dokumenttia poistetaan ja linkit korjataan, PR [#8](https://github.com/GobybikeFinland/netsuite-bike-redemption-status-sync/pull/8) auki (`795b225`). `docs/superpowers/` jää (1458:n selvitys, 1458 tuotannossa).
+
 ## 9.12.2026 — T108 suljettu
 
 ### [x] T108 — Extension 2.0 (1437): ota ajastus käyttöön tai päätä sen siirto joulukuulle — **suljettu 9.12.2026 käyttäjän päätöksellä**
@@ -38,6 +77,8 @@ Marraskuun kohortti ajettiin 4.11. (T61, arkistossa). Ajastus on päättämätt�
 
 | ID | Otsikko |
 |---|---|
+| T145 | 1480: tapa 9 OOMI-haaraan, vaihto 9 → 1 ja IC-vaihe — **valmis 10.12.2026 (rss2 PR #7, 1480-ajo 10.12.: `tapa9=0 tapa9to1=0`, virheet 0; haaroja ei vielä ajettu, todiste T148:ssa)** |
+| T144 | Kirjasto: tapa 9 `term_end_unpaid` — **valmis 10.12.2026 (cr-scripts PR #20, 1480-ajo 10.12.: `gbb_lunastus_lib=1.3.0`)** |
 | T108 | Extension 2.0 (1437): joulukuun käsiajo tehty 1.12.; toistuvaa ajoa ei tehdä — **suljettu 9.12.2026 käyttäjän päätöksellä** |
 | T75 | cr-scripts: jälkiveloituksessa osarivi ohitetaan rivien ulkopuolella, hinnat sentin tarkkuudella — **valmis 7.12.2026 (PR #18, 16 635 osariviä merkitty)** |
 | T70 | monthly-reportingin sääntödokumentit: ensisijainen lähde on netsuite-manager — **korvattu 4.12.2026: `docs/rules` pysyy monthly-reportingin kehityskanavana, merkintää ei lisätä; jatko T134** |

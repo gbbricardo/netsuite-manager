@@ -209,6 +209,7 @@ todiste.** Se oli vaiheen 3 ainoa este.
 | **Vaihe 3:** todistehaara pitää | 21.09. | pyörä 38943 — päättymispäivä mennyt mutta ei todistetta → **Active** |
 | **Vaihe 3:** ADR 0002:n sopimusankkuri säilyy | 21.09. | pyörä 37874, kausi päättyy 15.10. → **Active 01.10. + Ended 01.11.**, loki `finalPartialMonth=true` |
 | **Vaihe 3:** `ri_update` alentaa kun kuuluu | 21.09. | rivi 116169 (pyörä 2849, kausi ohi 30.09.) Active → **Warning** ja **uusi** varoitusteksti — teksti todistaa että uusi haara ajoi |
+| **Kirjasto 1.3.0 ja 1480:n tapa 9 -versio** (T144, T145) | 10.12. | 1480-ajo 10.12. klo 00.31: `gbb_lunastus_lib=1.3.0`, `tapa9=0 tapa9to1=0`, `virheet=0`. Tavan 9 haarat odottavat ensimmäistä tapausta (T148) |
 | **Vaihe 3:** `ri_update` **ei** alenna kun kausi on kesken | 21.09. | rivi 104321 (pyörä 4234, kausi 31.03.2027) — loki `scanned=1 resolved=1 errors=0`, status pysyi **Active**, ei tekstiä |
 
 ## Seuraavat taskit
